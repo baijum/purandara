@@ -351,7 +351,7 @@ private fun SaCard(state: LibraryState, actions: LibraryActions) {
     }
 }
 
-/** "Practise Sarali Varisai 1–16": one continuous run through a set, with its saved continue point. */
+/** "Practise Sarali Varisai 1–31": one continuous run through a set, with its saved continue point. */
 @Composable
 private fun RunSetRow(set: VarisaiSet, total: Int, nextIndex: Int, onClick: () -> Unit) {
     val resuming = nextIndex > 0

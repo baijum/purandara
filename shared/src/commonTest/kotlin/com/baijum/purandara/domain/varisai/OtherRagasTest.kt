@@ -120,11 +120,11 @@ class OtherRagasTest {
             .practised("sarali-3@kalyani", nowMillis = 3)
             .practised("gitam-1", nowMillis = 4)
         assertEquals(
-            listOf(com.baijum.purandara.practice.RagaProgress(Raga.KALYANI, 1, 16)),
+            listOf(com.baijum.purandara.practice.RagaProgress(Raga.KALYANI, 1, 31)),
             history.practisedInOtherRagas(VarisaiSet.SARALI, Raga.MAYAMALAVAGOWLA),
         )
         assertEquals(
-            listOf(com.baijum.purandara.practice.RagaProgress(Raga.MAYAMALAVAGOWLA, 2, 16)),
+            listOf(com.baijum.purandara.practice.RagaProgress(Raga.MAYAMALAVAGOWLA, 2, 31)),
             history.practisedInOtherRagas(VarisaiSet.SARALI, Raga.KALYANI),
         )
         assertEquals(

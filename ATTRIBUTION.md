@@ -120,6 +120,19 @@ a licence; the authors are to be asked before a store release.
 ### Varisais (`shared/.../domain/varisai/catalog/` Sarali … Dhattu)
 
 - From the author's own Mayamalavagowla practice workbook.
+- Sarali 17 and 18: from the author's guru's teaching, as the author supplied
+  it for their Sarali varisai flyer (nos. 14 and 16). The guru is not named.
+- Sarali 19–31 and Madhya Sthayi 6: the rest of that flyer's exercises,
+  traditional swara sequences as given in M. R. Shankara Murthy (ed.),
+  *Karnataka Sangeetha Tarangini-1* (Guru Guha Gana Nilaya, Bangalore; sarali
+  9–10, dhatu sarali 1–4); the eViolinGuru *Sarali Varisai* sheet
+  (https://www.eviolinguru.com/uploads/7/3/5/7/735729/sarali_varisai.pdf,
+  nos. 13, 15–19); sriku.org *sarali varisai*
+  (https://sriku.org/notations/saralivarisai.html, varisai 6 and the last
+  part of 10); Anjali Sudheer, *Sarali Swaralu* (meanjalisudheer.com); and
+  VijayaDhwani, *Sarali Varisaigal* (sapthaswaras.blogspot.com). None states
+  a licence; only the swara sequences are used, re-encoded in the app's
+  notation.
 
 ### Alankarams (`catalog/Alankaram.kt`)
 

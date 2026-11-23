@@ -19,7 +19,7 @@ final class PurandaraUITests: XCTestCase {
     /// the player keeps playing (advancing must not call the leaving-player stop).
     @MainActor func testRunAdvancesToTheNextVarisai() throws {
         let app = launch(["-open", "set-SARALI"])
-        let row = app.buttons["Practise Sarali Varisai, All 16 varisais, one after another"].firstMatch
+        let row = app.buttons["Practise Sarali Varisai, All 31 varisais, one after another"].firstMatch
         scrollTo(row, in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
@@ -28,9 +28,9 @@ final class PurandaraUITests: XCTestCase {
         let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: start)
         wait(for: [enabled], timeout: 10)
         start.tap()
-        XCTAssertTrue(app.staticTexts["Sarali Varisai · 1 of 16"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Sarali Varisai · 1 of 31"].waitForExistence(timeout: 10))
         // Default plan: speed 1, one pass, so the next varisai follows one pass and a count-in.
-        XCTAssertTrue(app.staticTexts["Sarali Varisai · 2 of 16"].waitForExistence(timeout: 70))
+        XCTAssertTrue(app.staticTexts["Sarali Varisai · 2 of 31"].waitForExistence(timeout: 70))
         XCTAssertTrue(app.buttons["Stop"].exists, "the second varisai is still playing")
         app.buttons["Stop"].tap()
         // Stopping on Sarali 2 offers the resume point, not the first varisai.
@@ -149,7 +149,7 @@ final class PurandaraUITests: XCTestCase {
     /// read the status, stop and return to the plan; both screens pass the audit.
     @MainActor func testPractiseASetRunPassesAudit() throws {
         let app = launch(["-open", "set-SARALI"])
-        let row = app.buttons["Practise Sarali Varisai, All 16 varisais, one after another"].firstMatch
+        let row = app.buttons["Practise Sarali Varisai, All 31 varisais, one after another"].firstMatch
         scrollTo(row, in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
@@ -164,7 +164,7 @@ final class PurandaraUITests: XCTestCase {
         app.buttons["Second kala"].firstMatch.tap()
         app.buttons["One more time"].firstMatch.tap()
         start.tap()
-        XCTAssertTrue(app.staticTexts["Sarali Varisai · 1 of 16"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Sarali Varisai · 1 of 31"].waitForExistence(timeout: 10))
         try audit(app)
 
         app.buttons["Stop"].tap()
@@ -175,7 +175,7 @@ final class PurandaraUITests: XCTestCase {
     /// keeps the test off the simulator's microphone.
     @MainActor func testRunSingAlongShowsThePitchLane() throws {
         let app = launch(["-singer", "0", "-open", "set-SARALI"])
-        let row = app.buttons["Practise Sarali Varisai, All 16 varisais, one after another"].firstMatch
+        let row = app.buttons["Practise Sarali Varisai, All 31 varisais, one after another"].firstMatch
         scrollTo(row, in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
@@ -185,7 +185,7 @@ final class PurandaraUITests: XCTestCase {
         let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: start)
         wait(for: [enabled], timeout: 10)
         start.tap()
-        XCTAssertTrue(app.staticTexts["Sarali Varisai · 1 of 16"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Sarali Varisai · 1 of 31"].waitForExistence(timeout: 10))
         // The run now uses the normal player, whose mic button adds the pitch lane.
         XCTAssertEqual(app.buttons["Sing along"].value as? String, "Off")
         app.buttons["Sing along"].tap()

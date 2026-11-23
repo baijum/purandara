@@ -21,8 +21,8 @@ class VarisaiCatalogTest {
     fun setSizes() {
         val expected = mapOf(
             VarisaiSet.PLAIN_SCALE to 1,
-            VarisaiSet.SARALI to 16,
-            VarisaiSet.MADHYA_STHAYI to 5,
+            VarisaiSet.SARALI to 31,
+            VarisaiSet.MADHYA_STHAYI to 6,
             VarisaiSet.JANTA to 7,
             VarisaiSet.VAKRA_JANTA to 2,
             VarisaiSet.DHATTU to 6,
@@ -32,7 +32,7 @@ class VarisaiCatalogTest {
             VarisaiSet.VARNAM to 4,
         )
         assertEquals(expected, VarisaiSet.entries.associateWith { VarisaiCatalog.inSet(it).size })
-        assertEquals(59, VarisaiCatalog.all.size)
+        assertEquals(75, VarisaiCatalog.all.size)
     }
 
     @Test
@@ -132,6 +132,18 @@ class VarisaiCatalogTest {
         assertEquals("S R G M P , S R", s4.avartas[0].toString())
         val s16 = assertNotNull(VarisaiCatalog.byId("sarali-16"))
         assertEquals("P D N S′ M G R S", s16.avartas[2].toString())
+        // The guru's two (flyer nos. 14 and 16): 18 is 16 with its own third line.
+        val s17 = assertNotNull(VarisaiCatalog.byId("sarali-17"))
+        assertEquals("S R S G R M G R", s17.avartas[0].toString())
+        assertEquals("S′ N S′ D N P D N", s17.avartas[2].toString())
+        val s18 = assertNotNull(VarisaiCatalog.byId("sarali-18"))
+        assertEquals("S′ N D P S R G M", s18.avartas[2].toString())
+        assertEquals(listOf(0, 1, 3).map { s16.avartas[it].toString() }, listOf(0, 1, 3).map { s18.avartas[it].toString() })
+        // From the flyer's sources: eViolinGuru 19 (case marks octave) and sriku.org varisai 10's last part (Madhya Sthayi 6).
+        val s31 = assertNotNull(VarisaiCatalog.byId("sarali-31"))
+        assertEquals("S′ S R G M P D N", s31.avartas[2].toString())
+        val m6 = assertNotNull(VarisaiCatalog.byId("madhya-sthayi-6"))
+        assertEquals("S′ N D N D P D P", m6.avartas[2].toString())
         val janta1 = assertNotNull(VarisaiCatalog.byId("janta-1"))
         assertEquals("SS RR GG MM PP DD NN S′S′", janta1.avartas[0].toString())
         val dhattu6 = assertNotNull(VarisaiCatalog.byId("dhattu-6"))

@@ -297,6 +297,19 @@ User-generated, so it is a pointer to a source, never a source on its own.
 - The Mayamalavagowla practice workbook
   (`~/baijum/mayamalavagowla/notes.md`) is the primary for the sarali,
   madhya sthayi, janta, vakra janta and dhattu varisais.
+- The owner's guru's teaching, as the owner supplied it for their Sarali
+  varisai flyer (`~/baijum/carnatic-music/flyers/sarali-varisai`, nos. 14 and
+  16, 2026-11-22), is the source of Sarali 17 and 18. The guru is not named.
+  The flyer's README lists the published sources it checked; none had either
+  exercise. Sarali 18 is a pathantaram of Sarali 16 (only the third line
+  differs).
+- The same flyer's other exercises not in the workbook are Sarali 19–31 and
+  Madhya Sthayi 6 (2026-11-23), each from the published sources its README
+  lists (Shankaramurthy's *Karnataka Sangeetha Tarangini-1*, eViolinGuru,
+  sriku.org, Anjali Sudheer, VijayaDhwani). Most have a single source, by
+  the owner's decision; the per-exercise sources and the direct re-check of
+  the online ones are in the headers of `SaraliVarisai.kt` and
+  `MadhyaSthayi.kt`. Every exercise on the flyer is now in the app.
 - The Gurukulam & SF collection is now public (see 2.4); the separate
   staff-and-sargam sheet for Kamala Sulochana was supplied privately and is
   not online.
@@ -332,6 +345,8 @@ issues did, and record the result in the notation header.
 | Piece | Primary | Cross-check |
 |---|---|---|
 | Sarali, Madhya Sthayi, Janta, Vakra Janta, Dhattu | owner's workbook | — (traditional sequences; the workbook is the record) |
+| Sarali 17, 18 | owner's guru (via the owner's Sarali flyer, nos. 14 and 16) | single source by owner's decision; 18 is a pathantaram of 16 (Suresh Narayanan's no. 16) |
+| Sarali 19–31, Madhya Sthayi 6 | the owner's Sarali flyer (nos. 17–30 and 36, less those already in) | 19–20: Shankaramurthy + Anjali Sudheer (+ VijayaDhwani); the rest single source by owner's decision (Shankaramurthy, eViolinGuru, sriku.org); the online ones re-read 2026-11-23 |
 | Alankarams | karnatik lesson 6 | — |
 | Sri Gananatha, Kunda Gaura, Kereya Neeranu, Padumanabha | karnatik c1806–c1809 | shivkumar.org + *Sangeeta Bala Padam* |
 | Analekara | karnatik c2415 | shivkumar.org, NIOS p. 59, Gurukulam pp. 19–20, eviolinguru, meanjalisudheer, Carnaticpedia; teacher settled `P , P` |

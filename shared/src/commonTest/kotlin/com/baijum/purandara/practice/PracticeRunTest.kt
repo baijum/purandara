@@ -62,7 +62,7 @@ class PracticeRunTest {
         fun plan(next: Int) = RunPlans(listOf(RunPlan(VarisaiSet.SARALI.name, next, emptyList())))
             .planFor(VarisaiSet.SARALI, catalog)
         assertEquals(0, plan(-3).nextIndex)
-        assertEquals(15, plan(99).nextIndex)
+        assertEquals(30, plan(99).nextIndex)
         val empty = RunPlans(listOf(RunPlan("GITAM", 4, emptyList())))
             .planFor(VarisaiSet.VARNAM, catalog)
         assertEquals(0, empty.nextIndex)

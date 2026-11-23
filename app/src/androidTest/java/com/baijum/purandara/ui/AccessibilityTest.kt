@@ -262,7 +262,7 @@ class AccessibilityTest {
     @Test
     fun setPageOffersOneRunThroughTheSet() {
         showSet(VarisaiSet.SARALI)
-        val row = hasContentDescription("Practise Sarali Varisai, All 16 varisais, one after another")
+        val row = hasContentDescription("Practise Sarali Varisai, All 31 varisais, one after another")
         compose.onNode(hasScrollAction()).performScrollToNode(row)
         assertTouchTarget(compose.onNode(row).assertHasClickAction())
     }
@@ -709,7 +709,7 @@ class AccessibilityTest {
         val group = hasText("Varisais") and heading
         compose.onNode(hasScrollAction()).performScrollToNode(group)
         compose.onNode(group).assertExists()
-        val row = hasContentDescription("Sarali Varisai, 1 of 16 practised")
+        val row = hasContentDescription("Sarali Varisai, 1 of 31 practised")
         compose.onNode(hasScrollAction()).performScrollToNode(row)
         assertTouchTarget(compose.onNode(row).assertHasClickAction())
         compose.onNode(row).performClick()
@@ -737,7 +737,7 @@ class AccessibilityTest {
     @Test
     fun setPageShowsItsProgress() {
         showSet(VarisaiSet.SARALI, PracticeHistory().practised("sarali-5", NOW - DAY))
-        compose.onNodeWithText("1 of 16 practised").assertExists()
+        compose.onNodeWithText("1 of 31 practised").assertExists()
     }
 
     @Test

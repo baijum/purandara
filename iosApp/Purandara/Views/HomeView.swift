@@ -215,7 +215,7 @@ struct SetView: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// "Practise Sarali Varisai 1–16": one continuous run through a set, with its saved continue point.
+    /// "Practise Sarali Varisai 1–31": one continuous run through a set, with its saved continue point.
     @ViewBuilder private func runRow(set: VarisaiSet, total: Int) -> some View {
         let plan = viewModel.runPlans.planFor(set: set, catalog: viewModel.catalog)
         let next = Int(plan.nextIndex)
