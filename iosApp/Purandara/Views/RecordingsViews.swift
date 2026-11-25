@@ -157,8 +157,8 @@ struct RecordView: View {
                     Text("Finding the swaras…").font(.headline)
                     ProgressView(value: analysing)
                 } else if !recordings.micAllowed {
-                    Text("Allow the microphone to record yourself.").fixedSize(horizontal: false, vertical: true)
-                    Button("Allow microphone") { recordings.allowMic() }.buttonStyle(.borderedProminent)
+                    Text("The microphone is needed to record yourself.").fixedSize(horizontal: false, vertical: true)
+                    Button("Continue") { recordings.allowMic() }.buttonStyle(.borderedProminent)
                 } else {
                     if !r.recording {
                         IntentSection(raga: r.ragaKey, scale: r.scale, recent: recordings.recentRagas, own: recordings.customRagas,

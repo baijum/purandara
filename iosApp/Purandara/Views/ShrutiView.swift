@@ -47,9 +47,9 @@ struct ShrutiView: View {
                     if viewModel.outputChanged {
                         OutputChangedNotice()
                     } else if !micAllowed {
-                        Text("Allow the microphone to see your pitch. The tanpura plays either way.")
+                        Text("The microphone lets the app see your pitch. The tanpura plays either way.")
                             .fixedSize(horizontal: false, vertical: true)
-                        Button { viewModel.allowMic() } label: { WrappingText("Allow microphone") }
+                        Button { viewModel.allowMic() } label: { WrappingText("Continue") }
                             .buttonStyle(.borderedProminent)
                     } else {
                         pitch
@@ -257,7 +257,7 @@ struct FindSaView: View {
                 Text("Sing two comfortable notes, not strained. Hold each for a couple of seconds.")
                     .fixedSize(horizontal: false, vertical: true)
                 if !micAllowed {
-                    Button { viewModel.allowMic() } label: { WrappingText("Allow microphone") }
+                    Button { viewModel.allowMic() } label: { WrappingText("Continue") }
                 }
             }
             if let progress = viewModel.findSa, progress.step == .done, let suggestion = progress.suggestion {
