@@ -654,10 +654,10 @@ class PracticeViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun recordScore(result: PassResult) {
-        if (schedule?.isWholePiece != true) return // only explicit whole-piece passes are a best result
-        if (cycleRepeat.repeatedIn(result.pass)) return // nor a pass with a repeated cycle
-        val id = _state.value.selected?.id ?: return
-        updateHistory { it.scored(id, result, System.currentTimeMillis()) }
+        val activeSchedule = schedule ?: return
+        if (!activeSchedule.isWholePiece) return
+        if (cycleRepeat.repeatedIn(result.pass)) return
+        updateHistory { it.scored(activeSchedule.varisai.id, result, System.currentTimeMillis()) }
     }
 
     private fun onFinalPass(result: PassResult?) {
