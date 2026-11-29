@@ -308,7 +308,7 @@ final class RecordingsViewModel: ObservableObject {
 
     /// The app left the screen: recording stops and keeps what it has; playback pauses.
     func onBackgrounded() {
-        if recorder.recording { stopRecording() }
+        if active != nil { stopRecording() }
         pause()
     }
 

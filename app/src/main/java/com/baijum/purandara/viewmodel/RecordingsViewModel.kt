@@ -151,6 +151,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     private var liveModel: NeuralPitchSupervisor? = null
     private var recorder: Recorder? = null
     private var recordingId: String? = null
+    private var analysingId: String? = null
     private var reanalysing: Job? = null
     private var recordingStarted = 0L
     private var player: MediaPlayer? = null
@@ -244,19 +245,21 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
 
     fun close() {
         recorder?.stop()
+        analysingId = null
         releasePlayer()
         _state.update { it.copy(open = false, detail = null, screen = RecordingsScreen.LIST, ragaEditor = null) }
     }
 
     /** The app left the screen: recording stops and keeps what it has; playback pauses. */
     fun onBackgrounded() {
-        if (_state.value.recorder.recording) stopRecording()
+        if (recorder != null) stopRecording()
         pause()
     }
 
     // --- Recording ---
 
     fun showRecorder() {
+        if (analysingId != null) return
         releasePlayer()
         _state.update {
             it.copy(
@@ -285,7 +288,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
 
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     fun startRecording() {
-        if (recorder != null || _state.value.recorder.analysing != null) return
+        if (recorder != null || analysingId != null) return
         val ui = _state.value.recorder
         val id = UUID.randomUUID().toString()
         val file = store.audioFile(id)
@@ -329,22 +332,25 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
             _state.update { it.copy(recorder = it.recorder.copy(recording = false, level = 0f, failed = true)) }
             return
         }
+        analysingId = id
         _state.update { it.copy(recorder = it.recorder.copy(recording = false, level = 0f, analysing = 0f)) }
         val created = recordingStarted
         viewModelScope.launch {
             val track = withContext(Dispatchers.Default) {
                 try {
                     RecordingDecoder.analyse(store.audioFile(id), ::loadModel, SwiftF0.range(Shruti.saHz(ui.saMidi, ui.saCents)), ui.tanpura) { p ->
-                        _state.update { it.copy(recorder = it.recorder.copy(analysing = p)) }
+                        if (analysingId == id) _state.update { it.copy(recorder = it.recorder.copy(analysing = p)) }
                     }.also { store.writePitch(id, it) }
                 } catch (e: IOException) {
                     Log.e(TAG, "could not analyse $id", e)
                     null
                 }
             }
+            val stillOwned = analysingId == id
+            if (stillOwned) analysingId = null
             if (track == null) {
                 store.deleteFiles(id)
-                _state.update { it.copy(recorder = it.recorder.copy(analysing = null, failed = true)) }
+                if (stillOwned) _state.update { it.copy(recorder = it.recorder.copy(analysing = null, failed = true)) }
                 return@launch
             }
             val recording = Recording(
@@ -353,9 +359,10 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
                 ragaKey = ui.ragaKey, scale = ui.scale,
             )
             updateLibrary { it.add(recording) }
-            _state.update { it.copy(recorder = it.recorder.copy(analysing = null)) }
-            // Still on the record screen (not closed or backed out meanwhile): show the result.
-            if (_state.value.open && _state.value.screen == RecordingsScreen.RECORD) openRecording(id)
+            if (stillOwned) {
+                _state.update { it.copy(recorder = it.recorder.copy(analysing = null)) }
+                if (_state.value.open && _state.value.screen == RecordingsScreen.RECORD) openRecording(id)
+            }
         }
     }
 
