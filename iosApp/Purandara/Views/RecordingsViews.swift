@@ -574,6 +574,7 @@ struct RecordingDetailView: View {
                 }
                 Toggle("External tanpura playing", isOn: Binding(
                     get: { recording.externalTanpura }, set: { recordings.changeTanpura(id, $0) }))
+                    .disabled(d.updating != nil)
                 if let offer = d.tanpuraSa {
                     let sa = PracticeSettingsView.saLabel(offer.midi, cents: offer.cents)
                     Text("Your tanpura is at \(sa).").fixedSize(horizontal: false, vertical: true)

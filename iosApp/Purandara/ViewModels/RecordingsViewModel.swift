@@ -472,17 +472,19 @@ final class RecordingsViewModel: ObservableObject {
         Task.detached(priority: .userInitiated) {
             let track = try? RecordingDecoder.analyse(url: url, saHz: saHz, tanpura: tanpura, onProgress: progress)
             let saved = track.map { (try? store.writePitch(id, $0)) != nil } ?? false
-            await MainActor.run { [weak self] in self?.onReanalysed(id: id, track: saved ? track : nil) }
+            await MainActor.run { [weak self] in self?.onReanalysed(id: id, tanpuraAtStart: tanpura, track: saved ? track : nil) }
         }
     }
 
-    private func onReanalysed(id: String, track: PitchTrack?) {
+    private func onReanalysed(id: String, tanpuraAtStart: Bool, track: PitchTrack?) {
         reanalysing = false
-        if track != nil { updateLibrary { $0.analysed(id: id) } }
-        guard var d = detail, d.recording.id == id, let current = library.get(id: id) else { return }
+        let current = library.get(id: id)
+        let settingsMatch = current != nil && current!.externalTanpura == tanpuraAtStart
+        if track != nil && settingsMatch { updateLibrary { $0.analysed(id: id) } }
+        guard var d = detail, d.recording.id == id, let latest = library.get(id: id) else { return }
         let playing = d.playing
         let position = d.position
-        if let track { d = read(current, track: track) }
+        if let track, settingsMatch { d = read(latest, track: track) }
         d.playing = playing
         d.position = position
         d.updating = nil

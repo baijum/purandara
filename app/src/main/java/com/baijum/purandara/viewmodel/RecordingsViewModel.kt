@@ -392,10 +392,11 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         val recording = _state.value.library[id] ?: return
         if (reanalysing != null) return
         setUpdating(id, 0f)
+        val tanpuraAtStart = recording.externalTanpura
         reanalysing = viewModelScope.launch {
             val track = withContext(Dispatchers.Default) {
                 try {
-                    RecordingDecoder.analyse(store.audioFile(id), ::loadModel, SwiftF0.range(recording.saHz), recording.externalTanpura) { p ->
+                    RecordingDecoder.analyse(store.audioFile(id), ::loadModel, SwiftF0.range(recording.saHz), tanpuraAtStart) { p ->
                         setUpdating(id, p)
                     }
                         .also { store.writePitch(id, it) }
@@ -405,11 +406,13 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
                 }
             }
             reanalysing = null
-            if (track != null) updateLibrary { it.analysed(id) }
+            val current = _state.value.library[id]
+            val settingsMatch = current != null && current.externalTanpura == tanpuraAtStart
+            if (track != null && settingsMatch) updateLibrary { it.analysed(id) }
             _state.update { s ->
                 val detail = s.detail?.takeIf { it.recording.id == id } ?: return@update s
-                val current = s.library[id] ?: return@update s
-                s.copy(detail = (if (track != null) read(current, track) else detail).copy(
+                val latest = s.library[id] ?: return@update s
+                s.copy(detail = (if (track != null && settingsMatch) read(latest, track) else detail).copy(
                     playing = detail.playing, positionSeconds = detail.positionSeconds, updating = null,
                 ))
             }

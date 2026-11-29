@@ -556,11 +556,11 @@ private const val LIVE_TRACE_DOT = 2.5f
 
 /** "External tanpura playing": a switch with its label (and, on the Record screen, its help). */
 @Composable
-private fun TanpuraSwitch(on: Boolean, onChange: (Boolean) -> Unit, help: Boolean) {
+private fun TanpuraSwitch(on: Boolean, onChange: (Boolean) -> Unit, help: Boolean, enabled: Boolean = true) {
     Row(
         Modifier
             .fillMaxWidth()
-            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
+            .toggleable(value = on, role = Role.Switch, onValueChange = onChange, enabled = enabled)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -574,7 +574,7 @@ private fun TanpuraSwitch(on: Boolean, onChange: (Boolean) -> Unit, help: Boolea
                 )
             }
         }
-        Switch(checked = on, onCheckedChange = null)
+        Switch(checked = on, onCheckedChange = null, enabled = enabled)
     }
 }
 
@@ -613,7 +613,7 @@ fun RecordingDetailScreen(
             SaPicker(recording.saMidi, recording.saCents) { midi -> actions.onChangeSa(recording.id, midi, recording.saCents) }
             FineTuneControl(recording.saCents) { cents -> actions.onChangeSa(recording.id, recording.saMidi, cents) }
             IntentPicker(recording.ragaKey, recording.scale, recentRagas, { key, scale -> actions.onChangeIntent(recording.id, key, scale) }, own, actions.onEditRaga)
-            TanpuraSwitch(recording.externalTanpura, { actions.onChangeTanpura(recording.id, it) }, help = false)
+            TanpuraSwitch(recording.externalTanpura, { actions.onChangeTanpura(recording.id, it) }, help = false, enabled = detail.updating == null)
             detail.tanpuraSa?.let { (midi, cents) -> TanpuraOffer(midi, cents) { actions.onChangeSa(recording.id, midi, cents) } }
         }
     }
