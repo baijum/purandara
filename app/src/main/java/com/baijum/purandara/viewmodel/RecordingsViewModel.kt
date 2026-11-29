@@ -16,6 +16,7 @@ import com.baijum.purandara.audio.MicInput
 import com.baijum.purandara.audio.NeuralPitchSupervisor
 import com.baijum.purandara.audio.Recorder
 import com.baijum.purandara.audio.RecordingDecoder
+import com.baijum.purandara.audio.WavExporter
 import com.baijum.purandara.audio.SyntheticSingerInput
 import com.baijum.purandara.data.RecordingStore
 import com.baijum.purandara.domain.Shruti
@@ -103,6 +104,10 @@ data class RecordingDetailUi(
     val tanpuraSa: Pair<Int, Int>? = null,
     /** "How it went" (docs/plan-recording-insights.md); null without a pitch track. */
     val insights: Insights? = null,
+    /** WAV export in progress. */
+    val exporting: Boolean = false,
+    /** The exported WAV file, ready to share; cleared after the share sheet opens. */
+    val exportedWav: java.io.File? = null,
 )
 
 data class RecordingsUiState(
@@ -437,6 +442,30 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         reanalyse(id)
     }
 
+    fun exportWav(id: String) {
+        val recording = _state.value.library[id] ?: return
+        _state.update { it.copy(detail = it.detail?.copy(exporting = true)) }
+        viewModelScope.launch {
+            val wav = withContext(Dispatchers.Default) {
+                try {
+                    val m4a = store.audioFile(id)
+                    val name = recording.title("").take(MAX_WAV_NAME).replace("/", "-")
+                    val wavFile = java.io.File(getApplication<Application>().cacheDir, "$name.wav")
+                    WavExporter.export(m4a, wavFile)
+                    wavFile
+                } catch (e: IOException) {
+                    Log.e(TAG, "export failed for $id", e)
+                    null
+                }
+            }
+            _state.update { it.copy(detail = it.detail?.copy(exporting = false, exportedWav = wav)) }
+        }
+    }
+
+    fun clearExport() {
+        _state.update { it.copy(detail = it.detail?.copy(exportedWav = null)) }
+    }
+
     fun delete(id: String) {
         if (playerFor == id) releasePlayer()
         store.deleteFiles(id)
@@ -547,6 +576,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         const val TICK_MS = 50L
         const val MILLIS = 1000.0
         const val END_SLACK_SECONDS = 0.1
+        const val MAX_WAV_NAME = 40
     }
 }
 

@@ -276,6 +276,8 @@ private fun RecordingsRoute(
         onIntent = recordings::setIntent,
         onChangeIntent = recordings::changeIntent,
         onChangeTanpura = recordings::changeTanpura,
+        onExportWav = recordings::exportWav,
+        onClearExport = recordings::clearExport,
         onReanalyse = if (BuildConfig.DEBUG) recordings::reanalyse else null,
         onEditRaga = recordings.ragas::edit,
     )

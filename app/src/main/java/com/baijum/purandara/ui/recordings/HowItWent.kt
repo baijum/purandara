@@ -1,6 +1,8 @@
 package com.baijum.purandara.ui.recordings
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -46,6 +48,7 @@ import com.baijum.purandara.recording.RecordingInsights
 import com.baijum.purandara.recording.Scale
 import com.baijum.purandara.recording.SwaraInsight
 import com.baijum.purandara.ui.saLabel
+import kotlin.math.roundToInt
 
 /**
  * "What are you singing?" (docs/plan-recording-insights.md): a raga (recent
@@ -185,7 +188,7 @@ internal fun HowItWent(insights: Insights, onUseSa: (Int, Int) -> Unit) {
     }
 }
 
-/** "G₃ +24¢" (coloured by closeness) or "P not heard", read as "Ga, 24 cents sharp". */
+/** "G₃ +24¢" (coloured by closeness) or "P not heard"; tap to show duration and steadiness. */
 @Composable
 private fun SwaraChip(s: SwaraInsight) {
     val colour = when (s.closeness) {
@@ -194,19 +197,40 @@ private fun SwaraChip(s: SwaraInsight) {
         Closeness.FLAT, Closeness.SHARP, Closeness.MISSED -> MaterialTheme.colorScheme.error
     }
     val spoken = s.spoken()
-    Row(
+    var expanded by remember { mutableStateOf(false) }
+    val hasDetail = s.closeness != Closeness.MISSED
+    Column(
         Modifier
             .border(1.dp, colour, RoundedCornerShape(8.dp))
+            .then(if (hasDetail) Modifier.clickable { expanded = !expanded } else Modifier)
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .clearAndSetSemantics { contentDescription = spoken },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(s.label, style = MaterialTheme.typography.titleMedium)
-        if (s.closeness == Closeness.MISSED) {
-            Text(stringResource(R.string.swara_missed), color = colour, style = MaterialTheme.typography.bodyMedium)
-        } else {
-            Text(RecordingInsights.centsText(s.cents ?: 0.0), color = colour, style = MaterialTheme.typography.bodyMedium)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(s.label, style = MaterialTheme.typography.titleMedium)
+            if (s.closeness == Closeness.MISSED) {
+                Text(stringResource(R.string.swara_missed), color = colour, style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Text(RecordingInsights.centsText(s.cents ?: 0.0), color = colour, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        AnimatedVisibility(expanded) {
+            Column {
+                Text(formatDuration(s.heldSeconds), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                s.spreadCents?.let {
+                    Text("±${it.roundToInt()}¢ spread", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }
+
+private fun formatDuration(seconds: Double): String {
+    val s = seconds.roundToInt()
+    return if (s < SECONDS_PER_MINUTE) "${s}s held" else "${s / SECONDS_PER_MINUTE}m ${s % SECONDS_PER_MINUTE}s held"
+}
+
+private const val SECONDS_PER_MINUTE = 60

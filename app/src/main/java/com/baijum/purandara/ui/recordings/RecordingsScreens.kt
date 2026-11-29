@@ -1,11 +1,14 @@
 package com.baijum.purandara.ui.recordings
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Resources
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -28,14 +31,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -144,28 +150,78 @@ private fun RecordingsScaffold(title: String, onBack: () -> Unit, content: @Comp
 
 @Composable
 fun RecordingsListScreen(library: RecordingLibrary, actions: RecordingsActions) {
-    RecordingsScaffold(stringResource(R.string.recordings_title), actions.onBack) { modifier ->
-        LazyColumn(modifier) {
-            item(key = "new") {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = actions.onNew, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Icon(painterResource(R.drawable.ic_mic), contentDescription = null)
-                        Text(stringResource(R.string.recordings_new), modifier = Modifier.padding(start = 8.dp))
+    var selected by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val selecting = selected.isNotEmpty()
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    RecordingsScaffold(
+        if (selecting) stringResource(R.string.recordings_selected, selected.size) else stringResource(R.string.recordings_title),
+        if (selecting) ({ selected = emptySet() }) else actions.onBack,
+    ) { modifier ->
+        Column(modifier) {
+            if (selecting) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = {
+                        selected = if (selected.size == library.recordings.size) emptySet()
+                        else library.recordings.map { it.id }.toSet()
+                    }) {
+                        Text(stringResource(if (selected.size == library.recordings.size) R.string.select_none else R.string.select_all))
                     }
-                    if (library.isEmpty) Text(stringResource(R.string.recordings_empty), style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = { confirmingDelete = true }) {
+                        Text(stringResource(R.string.recording_delete), color = MaterialTheme.colorScheme.error)
+                    }
                 }
-                HorizontalDivider()
             }
-            items(library.recordings, key = { it.id }) { recording ->
-                RecordingRow(recording) { actions.onOpen(recording.id) }
-                HorizontalDivider()
+            LazyColumn(Modifier.weight(1f)) {
+                if (!selecting) {
+                    item(key = "new") {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = actions.onNew, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Icon(painterResource(R.drawable.ic_mic), contentDescription = null)
+                                Text(stringResource(R.string.recordings_new), modifier = Modifier.padding(start = 8.dp))
+                            }
+                            if (library.isEmpty) Text(stringResource(R.string.recordings_empty), style = MaterialTheme.typography.bodyLarge)
+                        }
+                        HorizontalDivider()
+                    }
+                }
+                items(library.recordings, key = { it.id }) { recording ->
+                    RecordingRow(
+                        recording, selecting, recording.id in selected,
+                        onClick = { if (selecting) selected = selected.toggle(recording.id) else actions.onOpen(recording.id) },
+                        onLongClick = { selected = selected.toggle(recording.id) },
+                    )
+                    HorizontalDivider()
+                }
             }
         }
+    }
+    if (confirmingDelete) {
+        DeleteSelectedDialog(selected.size, onConfirm = {
+            confirmingDelete = false
+            selected.forEach { actions.onDelete(it) }
+            selected = emptySet()
+        }, onDismiss = { confirmingDelete = false })
     }
 }
 
 @Composable
-private fun RecordingRow(recording: Recording, onClick: () -> Unit) {
+private fun DeleteSelectedDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.recordings_delete_title)) },
+        text = { Text(stringResource(R.string.recordings_delete_body, count)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.recording_delete), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+private fun Set<String>.toggle(id: String): Set<String> = if (id in this) this - id else this + id
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RecordingRow(recording: Recording, selecting: Boolean, checked: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val title = titleOf(recording)
     val detail = listOf(
         clock(recording.durationSeconds),
@@ -173,19 +229,25 @@ private fun RecordingRow(recording: Recording, onClick: () -> Unit) {
     ).joinToString(" · ")
     val res = LocalResources.current
     val spokenLength = spokenDuration(res, recording.durationSeconds)
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = stringResource(R.string.select))
             .padding(horizontal = 16.dp, vertical = 10.dp)
             .clearAndSetSemantics {
                 contentDescription = res.getString(R.string.recording_row_desc, title, spokenLength)
                 role = Role.Button
             },
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
-        Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (selecting) {
+            Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(end = 12.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -379,7 +441,7 @@ private fun CentsGauge(
     } else {
         androidx.compose.animation.core.animateFloatAsState(
             targetValue = target,
-            animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 300f),
+            animationSpec = androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 80f),
             label = "cents",
         )
     }
@@ -440,10 +502,11 @@ private fun LivePitchTrace(trace: List<PitchPoint>, swaraLines: List<SwaraLine>,
         pitch = MaterialTheme.colorScheme.secondary,
     )
     val measurer = rememberTextMeasurer()
+    val traceHeight = LIVE_TRACE_HEIGHT_PER_OCTAVE * practiceRange.octaves.size
     Canvas(
         Modifier
             .fillMaxWidth()
-            .height(LIVE_TRACE_HEIGHT)
+            .height(traceHeight.dp)
             .clipToBounds()
             .clearAndSetSemantics {},
     ) {
@@ -484,7 +547,7 @@ private fun LivePitchTrace(trace: List<PitchPoint>, swaraLines: List<SwaraLine>,
 
 private data class LiveTraceColors(val sa: Color, val line: Color, val label: Color, val pitch: Color)
 
-private val LIVE_TRACE_HEIGHT = 160.dp
+private const val LIVE_TRACE_HEIGHT_PER_OCTAVE = 160
 private const val LIVE_TRACE_WINDOW = 8.0
 private const val LIVE_TRACE_LABEL_DP = 22
 private const val LIVE_TRACE_LABEL_SP = 11
@@ -529,18 +592,11 @@ fun RecordingDetailScreen(
     val title = titleOf(recording)
     var renaming by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    ShareWavEffect(detail.exportedWav, actions.onClearExport)
     RecordingsScaffold(stringResource(R.string.recordings_title), actions.onBack) { modifier ->
         Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { renaming = true }) { Text(stringResource(R.string.recording_rename)) }
-                OutlinedButton(onClick = { deleting = true }) { Text(stringResource(R.string.recording_delete)) }
-                actions.onReanalyse?.let { reanalyse ->
-                    OutlinedButton(onClick = { reanalyse(recording.id) }, enabled = detail.updating == null) {
-                        Text(stringResource(R.string.debug_reanalyse))
-                    }
-                }
-            }
+            DetailButtons(recording, detail, renaming = { renaming = true }, deleting = { deleting = true }, actions)
             detail.updating?.let { progress ->
                 Text(stringResource(R.string.recording_updating), style = MaterialTheme.typography.bodyMedium)
                 LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
@@ -580,6 +636,47 @@ fun RecordingDetailScreen(
             },
             dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) } },
         )
+    }
+}
+
+@Composable
+private fun ShareWavEffect(wav: java.io.File?, onClear: () -> Unit) {
+    val context = LocalContext.current
+    wav?.let {
+        LaunchedEffect(it) {
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", it)
+            val share = Intent(Intent.ACTION_SEND).apply {
+                type = "audio/wav"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(share, null))
+            onClear()
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DetailButtons(
+    recording: Recording,
+    detail: RecordingDetailUi,
+    renaming: () -> Unit,
+    deleting: () -> Unit,
+    actions: RecordingsActions,
+) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = renaming) { Text(stringResource(R.string.recording_rename)) }
+        OutlinedButton(onClick = { actions.onExportWav(recording.id) }, enabled = !detail.exporting) {
+            if (detail.exporting) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+            else Text(stringResource(R.string.recording_export))
+        }
+        OutlinedButton(onClick = deleting) { Text(stringResource(R.string.recording_delete)) }
+        actions.onReanalyse?.let { reanalyse ->
+            OutlinedButton(onClick = { reanalyse(recording.id) }, enabled = detail.updating == null) {
+                Text(stringResource(R.string.debug_reanalyse))
+            }
+        }
     }
 }
 

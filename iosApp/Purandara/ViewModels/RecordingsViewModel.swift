@@ -524,6 +524,39 @@ final class RecordingsViewModel: ObservableObject {
         reanalyse(id)
     }
 
+    func exportWav(_ id: String) async -> URL? {
+        guard let recording = library.get(id: id) else { return nil }
+        let title = recording.title(dateLabel: RecordingText.dateLabel(recording.createdMillis))
+        let safeName = String(title.prefix(40)).replacingOccurrences(of: "/", with: "-")
+        let wavURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(safeName).wav")
+        try? FileManager.default.removeItem(at: wavURL)
+        let m4aURL = store.audioURL(id)
+        return await Task.detached(priority: .userInitiated) {
+            do {
+                let inputFile = try AVAudioFile(forReading: m4aURL)
+                let format = inputFile.processingFormat
+                let wavSettings: [String: Any] = [
+                    AVFormatIDKey: Int(kAudioFormatLinearPCM),
+                    AVSampleRateKey: format.sampleRate,
+                    AVNumberOfChannelsKey: 1,
+                    AVLinearPCMBitDepthKey: 16,
+                    AVLinearPCMIsFloatKey: false,
+                    AVLinearPCMIsBigEndianKey: false,
+                ]
+                let outputFile = try AVAudioFile(forWriting: wavURL, settings: wavSettings)
+                let chunk = AVAudioFrameCount(16_384)
+                guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunk) else { return nil }
+                while inputFile.framePosition < inputFile.length {
+                    try inputFile.read(into: buffer, frameCount: chunk)
+                    try outputFile.write(from: buffer)
+                }
+                return wavURL
+            } catch {
+                return nil
+            }
+        }.value
+    }
+
     func delete(_ id: String) {
         if playerFor == id { releasePlayer() }
         store.deleteFiles(id)

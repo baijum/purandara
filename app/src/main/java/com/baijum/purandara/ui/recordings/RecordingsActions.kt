@@ -27,6 +27,10 @@ data class RecordingsActions(
     val onTanpura: (Boolean) -> Unit = {},
     /** A recording's tanpura switch (the swaras are read again). */
     val onChangeTanpura: (String, Boolean) -> Unit = { _, _ -> },
+    /** Export the recording as a WAV file. */
+    val onExportWav: (String) -> Unit = {},
+    /** Clears the exported WAV after the share sheet opens. */
+    val onClearExport: () -> Unit = {},
     /** Opens the raga editor: one of the student's ragas by key, or a new one with null. */
     val onEditRaga: (String?) -> Unit = {},
     /** Debug builds only: read the swaras again (for tuning the analysis); null hides the button. */

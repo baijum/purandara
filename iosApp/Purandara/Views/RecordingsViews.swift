@@ -59,20 +59,25 @@ private extension HeardNote {
 struct RecordingsListView: View {
     @EnvironmentObject private var recordings: RecordingsViewModel
     @Binding var path: [String]
+    @State private var selection = Set<String>()
+    @State private var editMode: EditMode = .inactive
+    @State private var confirmingDelete = false
 
     var body: some View {
-        List {
-            Section {
-                Button { path.append("record") } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "mic.fill").accessibilityHidden(true)
-                        Text("New recording").fixedSize(horizontal: false, vertical: true)
+        List(selection: $selection) {
+            if !editMode.isEditing {
+                Section {
+                    Button { path.append("record") } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "mic.fill").accessibilityHidden(true)
+                            Text("New recording").fixedSize(horizontal: false, vertical: true)
+                        }
                     }
-                }
-                .buttonStyle(.borderedProminent)
-                if recordings.library.isEmpty {
-                    Text("Record yourself singing and the app shows the swaras it heard, with your pitch on the swara lines. Recordings stay on this device.")
-                        .fixedSize(horizontal: false, vertical: true)
+                    .buttonStyle(.borderedProminent)
+                    if recordings.library.isEmpty {
+                        Text("Record yourself singing and the app shows the swaras it heard, with your pitch on the swara lines. Recordings stay on this device.")
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             if !recordings.library.isEmpty {
@@ -83,8 +88,40 @@ struct RecordingsListView: View {
                 }
             }
         }
-        .navigationTitle("Recordings")
+        .environment(\.editMode, $editMode)
+        .navigationTitle(editMode.isEditing && !selection.isEmpty ? "\(selection.count) selected" : "Recordings")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                if !recordings.library.isEmpty {
+                    Button(editMode.isEditing ? "Done" : "Select") {
+                        withAnimation {
+                            if editMode.isEditing {
+                                editMode = .inactive
+                                selection.removeAll()
+                            } else {
+                                editMode = .active
+                            }
+                        }
+                    }
+                }
+            }
+            ToolbarItem(placement: .bottomBar) {
+                if editMode.isEditing && !selection.isEmpty {
+                    Button("Delete \(selection.count)", role: .destructive) { confirmingDelete = true }
+                }
+            }
+        }
+        .alert("Delete recordings", isPresented: $confirmingDelete) {
+            Button("Delete", role: .destructive) {
+                for id in selection { recordings.delete(id) }
+                selection.removeAll()
+                editMode = .inactive
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Delete \(selection.count) recordings? This cannot be undone.")
+        }
     }
 
     private func row(_ recording: Recording) -> some View {
@@ -99,7 +136,9 @@ struct RecordingsListView: View {
                         .foregroundStyle(Color.subdued)
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").foregroundStyle(Color.subdued).accessibilityHidden(true)
+                if !editMode.isEditing {
+                    Image(systemName: "chevron.right").foregroundStyle(Color.subdued).accessibilityHidden(true)
+                }
             }
             .contentShape(Rectangle())
         }
@@ -331,7 +370,7 @@ private struct CentsGauge: View {
         }
         .frame(height: 32)
         .accessibilityHidden(true)
-        .animation(.spring(dampingFraction: 0.8), value: clamped)
+        .animation(.interpolatingSpring(stiffness: 80, damping: 18), value: clamped)
     }
 }
 
@@ -408,7 +447,7 @@ private struct LivePitchTrace: View {
                                  with: .color(.orange))
                 }
             }
-            .frame(height: 160)
+            .frame(height: CGFloat(160 * range.octaves.count))
             .accessibilityHidden(true)
         }
     }
@@ -423,6 +462,8 @@ struct RecordingDetailView: View {
     @Binding var path: [String]
     @State private var renaming = false
     @State private var newTitle = ""
+    @State private var exporting = false
+    @State private var exportedURL: URL?
     @State private var deleting = false
 
     var body: some View {
@@ -437,6 +478,11 @@ struct RecordingDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $recordings.ragaEditor) { target in
             RagaEditorView(target: target, onRecording: id).environmentObject(recordings)
+        }
+        .sheet(isPresented: Binding(get: { exportedURL != nil }, set: { if !$0 { exportedURL = nil } })) {
+            if let url = exportedURL {
+                ShareSheet(items: [url])
+            }
         }
         .onAppear { recordings.open(id) }
         .onDisappear {
@@ -459,6 +505,21 @@ struct RecordingDetailView: View {
                         renaming = true
                     }
                     .buttonStyle(.bordered)
+                    Button {
+                        exporting = true
+                        Task {
+                            exportedURL = await recordings.exportWav(recording.id)
+                            exporting = false
+                        }
+                    } label: {
+                        if exporting {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Text("Export WAV")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(exporting)
                     Button("Delete", role: .destructive) { deleting = true }
                         .buttonStyle(.bordered)
                 }
@@ -684,11 +745,7 @@ private struct HowItWentView: View {
                     .accessibilityLabel(Text("Use your Sa, \(sa)"))
             }
             if !insights.swaras.isEmpty {
-                chips
-                    .font(.title3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(insights.swaras.map { $0.spoken() }.joined(separator: "; "))
+                SwaraChips(swaras: insights.swaras)
             }
             Text(insights.summary).fixedSize(horizontal: false, vertical: true)
             ForEach(insights.steadiness, id: \.self) { line in
@@ -698,22 +755,91 @@ private struct HowItWentView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// "S −4¢  R₁ −3¢  G₃ +24¢ …" as one Text, coloured by closeness.
-    private var chips: Text {
-        insights.swaras.enumerated().reduce(Text("")) { line, item in
-            let (index, s) = item
-            let gap = index == 0 ? Text("") : Text("   ")
-            let mark: Text
-            // Cents for every swara (an inline image here measures as clipped text in the audit).
-            let cents = Text(RecordingInsights.shared.centsText(cents: s.cents?.doubleValue ?? 0))
-            switch s.closeness {
-            case .inTune: mark = cents.foregroundColor(.accentColor)
-            case .missed: mark = Text("not heard").foregroundColor(.red)
-            case .aLittleFlat, .aLittleSharp: mark = cents.foregroundColor(.orange)
-            default: mark = cents.foregroundColor(.red)
+}
+
+/// Tappable swara chips: tap one to see duration held and steadiness.
+private struct SwaraChips: View {
+    let swaras: [SwaraInsight]
+    @State private var expanded: String?
+
+    var body: some View {
+        WrappingChips(swaras: swaras, expanded: $expanded)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(swaras.map { $0.spoken() }.joined(separator: "; "))
+    }
+
+    /// Lays out chips left-to-right, wrapping to the next row when the width is exceeded.
+    private struct WrappingChips: View {
+        let swaras: [SwaraInsight]
+        @Binding var expanded: String?
+
+        var body: some View {
+            var width: CGFloat = 0
+            var rows: [[SwaraInsight]] = [[]]
+            // Can't measure in body, so use a GeometryReader + preference approach.
+            // For simplicity, use a LazyVGrid with adaptive columns.
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 8)], alignment: .leading, spacing: 8) {
+                ForEach(Array(swaras.enumerated()), id: \.offset) { _, s in
+                    SwaraChipView(s: s, isExpanded: expanded == chipKey(s)) {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            expanded = expanded == chipKey(s) ? nil : chipKey(s)
+                        }
+                    }
+                }
             }
-            return line + gap + Text(s.label).bold() + Text(" ") + mark
         }
+
+        private func chipKey(_ s: SwaraInsight) -> String { "\(s.swara.name).\(s.octave)" }
+    }
+
+    private func chipKey(_ s: SwaraInsight) -> String { "\(s.swara.name).\(s.octave)" }
+}
+
+private struct SwaraChipView: View {
+    let s: SwaraInsight
+    let isExpanded: Bool
+    let onTap: () -> Void
+
+    var body: some View {
+        let color = chipColor(s.closeness)
+        let missed = s.closeness == .missed
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Text(s.label).bold()
+                if missed {
+                    Text("not heard").foregroundStyle(color)
+                } else {
+                    Text(RecordingInsights.shared.centsText(cents: s.cents?.doubleValue ?? 0)).foregroundStyle(color)
+                }
+            }
+            .font(.title3)
+            if isExpanded && !missed {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(formatDuration(s.heldSeconds)).font(.caption).foregroundStyle(Color.subdued)
+                    if let spread = s.spreadCents?.doubleValue {
+                        Text("±\(Int(spread.rounded()))¢ spread").font(.caption).foregroundStyle(Color.subdued)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(color, lineWidth: 1))
+        .contentShape(Rectangle())
+        .onTapGesture { if !missed { onTap() } }
+    }
+
+    private func chipColor(_ c: Closeness) -> Color {
+        switch c {
+        case .inTune: return .accentColor
+        case .aLittleFlat, .aLittleSharp: return .orange
+        default: return .red
+        }
+    }
+
+    private func formatDuration(_ seconds: Double) -> String {
+        let s = Int(seconds.rounded())
+        return s < 60 ? "\(s)s held" : "\(s / 60)m \(s % 60)s held"
     }
 }
 
@@ -864,4 +990,16 @@ struct RecordingTraceView: View {
         .accessibilityLabel(Text("Pitch trace"))
         .accessibilityValue(Text(RecordingText.traceSummary(detail.transcription)))
     }
+}
+
+// MARK: - Share sheet
+
+private struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

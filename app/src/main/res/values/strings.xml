@@ -33,6 +33,13 @@
     <string name="range_mandra_madhya">+ Mandra</string>
     <string name="range_madhya_tara">+ Tara</string>
     <string name="range_all">All</string>
+    <string name="recordings_selected">%d selected</string>
+    <string name="select_all">Select all</string>
+    <string name="select_none">Select none</string>
+    <string name="select">Select</string>
+    <string name="recordings_delete_title">Delete recordings</string>
+    <string name="recordings_delete_body">Delete %d recordings? This cannot be undone.</string>
+    <string name="recording_export">Export WAV</string>
     <string name="practise_sa">Practise Sa</string>
     <string name="find_my_sa">Find my Sa</string>
     <string name="shruti_title">Shruti practice</string>
