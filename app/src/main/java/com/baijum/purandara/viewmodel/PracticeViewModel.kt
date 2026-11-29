@@ -173,6 +173,7 @@ class PracticeViewModel(application: Application) : AndroidViewModel(application
                 if (activeSchedule != null) {
                     if (!practisedThisPlay && snapshot.segments.any { !it.listening && heard >= it.performanceEndFrame }) {
                         practisedThisPlay = true
+                        practisedVarisaiId = activeSchedule.varisai.id
                         if (activeSchedule.isWholePiece) updateHistory { it.practised(activeSchedule.varisai.id, System.currentTimeMillis()) }
                     }
                     _state.update { it.copy(playback = it.playback.fromPractice(snapshot, heard, remaining, activeSchedule)) }
@@ -196,6 +197,11 @@ class PracticeViewModel(application: Application) : AndroidViewModel(application
 
     /** The exercise playing now has been heard through one full pass (recorded once per play). */
     private var practisedThisPlay = false
+    private var practisedVarisaiId: String? = null
+
+    private fun resetPractisedGuard(automaticRestart: Boolean, varisaiId: String) {
+        if (!automaticRestart || varisaiId != practisedVarisaiId) practisedThisPlay = false
+    }
 
     /** Shruti practice or Find my Sa listening. */
     private var listener: PitchListener? = null
@@ -524,7 +530,7 @@ class PracticeViewModel(application: Application) : AndroidViewModel(application
         val r = SampleRenderer(bank, schedule, playerOptions(settings, runPlaying))
         renderer = r
         this.schedule = schedule
-        if (!automaticRestart) practisedThisPlay = false
+        resetPractisedGuard(automaticRestart, varisai.id)
         val onSpeaker = !audioManager.headphonesConnected()
         _state.update {
             it.copy(
@@ -569,7 +575,7 @@ class PracticeViewModel(application: Application) : AndroidViewModel(application
         if (frames == null || frames < 0) return
         if (!practisedThisPlay && (r.performanceFrame(frames) ?: 0L) >= r.performanceFrames) {
             practisedThisPlay = true
-            // A section alone doesn't count as practising the whole piece.
+            practisedVarisaiId = varisai.id
             if (schedule.isWholePiece) updateHistory { it.practised(varisai.id, System.currentTimeMillis()) }
         }
         val countInBeat = r.countInBeat(frames)
