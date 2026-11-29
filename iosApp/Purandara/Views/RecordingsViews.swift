@@ -765,26 +765,20 @@ private struct SwaraChips: View {
 
     var body: some View {
         WrappingChips(swaras: swaras, expanded: $expanded)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(swaras.map { $0.spoken() }.joined(separator: "; "))
     }
 
     /// Lays out chips left-to-right, wrapping to the next row when the width is exceeded.
     private struct WrappingChips: View {
         let swaras: [SwaraInsight]
         @Binding var expanded: String?
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
-            var width: CGFloat = 0
-            var rows: [[SwaraInsight]] = [[]]
-            // Can't measure in body, so use a GeometryReader + preference approach.
-            // For simplicity, use a LazyVGrid with adaptive columns.
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 8)], alignment: .leading, spacing: 8) {
                 ForEach(Array(swaras.enumerated()), id: \.offset) { _, s in
                     SwaraChipView(s: s, isExpanded: expanded == chipKey(s)) {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            expanded = expanded == chipKey(s) ? nil : chipKey(s)
-                        }
+                        let toggle = { expanded = expanded == chipKey(s) ? nil : chipKey(s) }
+                        if reduceMotion { toggle() } else { withAnimation(.easeInOut(duration: 0.2)) { toggle() } }
                     }
                 }
             }
@@ -804,6 +798,7 @@ private struct SwaraChipView: View {
     var body: some View {
         let color = chipColor(s.closeness)
         let missed = s.closeness == .missed
+        let hasDetail = !missed
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 Text(s.label).bold()
@@ -814,7 +809,7 @@ private struct SwaraChipView: View {
                 }
             }
             .font(.title3)
-            if isExpanded && !missed {
+            if isExpanded && hasDetail {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(formatDuration(s.heldSeconds)).font(.caption).foregroundStyle(Color.subdued)
                     if let spread = s.spreadCents?.doubleValue {
@@ -827,7 +822,20 @@ private struct SwaraChipView: View {
         .padding(.vertical, 6)
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(color, lineWidth: 1))
         .contentShape(Rectangle())
-        .onTapGesture { if !missed { onTap() } }
+        .onTapGesture { if hasDetail { onTap() } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(isExpanded && hasDetail ? "\(s.spoken()), \(chipDetail)" : s.spoken())
+        .accessibilityAddTraits(hasDetail ? .isButton : [])
+        .accessibilityValue(hasDetail ? (isExpanded ? "expanded" : "collapsed") : "")
+        .accessibilityAction { if hasDetail { onTap() } }
+    }
+
+    private var chipDetail: String {
+        var text = formatDuration(s.heldSeconds)
+        if let spread = s.spreadCents?.doubleValue {
+            text += ", ±\(Int(spread.rounded())) cents spread"
+        }
+        return text
     }
 
     private func chipColor(_ c: Closeness) -> Color {

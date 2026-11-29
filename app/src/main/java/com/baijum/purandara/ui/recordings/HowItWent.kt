@@ -37,8 +37,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.baijum.purandara.R
+import com.baijum.purandara.ui.LocalReduceMotion
 import com.baijum.purandara.domain.CustomRagas
 import com.baijum.purandara.domain.Raga
 import com.baijum.purandara.domain.Ragas
@@ -188,44 +190,76 @@ internal fun HowItWent(insights: Insights, onUseSa: (Int, Int) -> Unit) {
     }
 }
 
+@Composable
+private fun chipColour(closeness: Closeness) = when (closeness) {
+    Closeness.IN_TUNE -> MaterialTheme.colorScheme.primary
+    Closeness.A_LITTLE_FLAT, Closeness.A_LITTLE_SHARP -> MaterialTheme.colorScheme.tertiary
+    Closeness.FLAT, Closeness.SHARP, Closeness.MISSED -> MaterialTheme.colorScheme.error
+}
+
 /** "G₃ +24¢" (coloured by closeness) or "P not heard"; tap to show duration and steadiness. */
 @Composable
 private fun SwaraChip(s: SwaraInsight) {
-    val colour = when (s.closeness) {
-        Closeness.IN_TUNE -> MaterialTheme.colorScheme.primary
-        Closeness.A_LITTLE_FLAT, Closeness.A_LITTLE_SHARP -> MaterialTheme.colorScheme.tertiary
-        Closeness.FLAT, Closeness.SHARP, Closeness.MISSED -> MaterialTheme.colorScheme.error
-    }
-    val spoken = s.spoken()
+    val colour = chipColour(s.closeness)
     var expanded by remember { mutableStateOf(false) }
     val hasDetail = s.closeness != Closeness.MISSED
+    val detail = if (hasDetail) chipDetail(s) else null
+    val spoken = if (expanded && detail != null) "${s.spoken()}, $detail" else s.spoken()
+    val reduceMotion = LocalReduceMotion.current
     Column(
         Modifier
             .border(1.dp, colour, RoundedCornerShape(8.dp))
-            .then(if (hasDetail) Modifier.clickable { expanded = !expanded } else Modifier)
+            .then(
+                if (hasDetail) {
+                    Modifier
+                        .clickable(onClickLabel = if (expanded) "collapse" else "expand") { expanded = !expanded }
+                } else {
+                    Modifier
+                },
+            )
             .padding(horizontal = 10.dp, vertical = 6.dp)
-            .clearAndSetSemantics { contentDescription = spoken },
+            .semantics {
+                contentDescription = spoken
+                if (hasDetail) stateDescription = if (expanded) "expanded" else "collapsed"
+            },
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(s.label, style = MaterialTheme.typography.titleMedium)
-            if (s.closeness == Closeness.MISSED) {
-                Text(stringResource(R.string.swara_missed), color = colour, style = MaterialTheme.typography.bodyMedium)
-            } else {
-                Text(RecordingInsights.centsText(s.cents ?: 0.0), color = colour, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-        AnimatedVisibility(expanded) {
-            Column {
-                Text(formatDuration(s.heldSeconds), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                s.spreadCents?.let {
-                    Text("±${it.roundToInt()}¢ spread", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+        ChipHeader(s, colour)
+        if (reduceMotion) {
+            if (expanded) ChipDetail(s)
+        } else {
+            AnimatedVisibility(expanded) { ChipDetail(s) }
         }
     }
+}
+
+@Composable
+private fun ChipHeader(s: SwaraInsight, colour: androidx.compose.ui.graphics.Color) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(s.label, style = MaterialTheme.typography.titleMedium)
+        if (s.closeness == Closeness.MISSED) {
+            Text(stringResource(R.string.swara_missed), color = colour, style = MaterialTheme.typography.bodyMedium)
+        } else {
+            Text(RecordingInsights.centsText(s.cents ?: 0.0), color = colour, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+@Composable
+private fun ChipDetail(s: SwaraInsight) {
+    Column {
+        Text(formatDuration(s.heldSeconds), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        s.spreadCents?.let {
+            Text("±${it.roundToInt()}¢ spread", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+private fun chipDetail(s: SwaraInsight): String = buildString {
+    append(formatDuration(s.heldSeconds))
+    s.spreadCents?.let { append(", ±${it.roundToInt()} cents spread") }
 }
 
 private fun formatDuration(seconds: Double): String {
