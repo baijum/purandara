@@ -475,7 +475,12 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
 
     private fun updateLibrary(transform: (RecordingLibrary) -> RecordingLibrary) {
         val next = transform(_state.value.library)
-        store.save(next)
+        try {
+            store.save(next)
+        } catch (e: IOException) {
+            Log.e(TAG, "could not save the recordings index", e)
+            return
+        }
         _state.update { s ->
             val detail = s.detail
             val updated = detail?.let { next[it.recording.id] }

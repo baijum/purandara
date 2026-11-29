@@ -63,17 +63,26 @@ struct RecordingStore {
 
     /// The saved library without entries whose files are gone; stray files are removed.
     func load() -> RecordingLibrary {
-        let text = try? String(contentsOf: index, encoding: .utf8)
-        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        let fm = FileManager.default
+        let indexExists = fm.fileExists(atPath: index.path)
+        let text: String?
+        if indexExists {
+            text = try? String(contentsOf: index, encoding: .utf8)
+        } else {
+            text = nil
+        }
+        let files = (try? fm.contentsOfDirectory(atPath: folder.path)) ?? []
         let library = RecordingLibrary.companion.decode(text: text).withFiles(fileNames: files)
-        for name in library.strayFiles(fileNames: files) {
-            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        if !indexExists || text != nil {
+            for name in library.strayFiles(fileNames: files) {
+                try? fm.removeItem(at: folder.appendingPathComponent(name))
+            }
         }
         return library
     }
 
-    func save(_ library: RecordingLibrary) {
-        try? library.encode().write(to: index, atomically: true, encoding: .utf8)
+    func save(_ library: RecordingLibrary) throws {
+        try library.encode().write(to: index, atomically: true, encoding: .utf8)
     }
 
     func audioURL(_ id: String) -> URL { folder.appendingPathComponent("\(id).\(Recording.companion.AUDIO_EXTENSION)") }
@@ -566,7 +575,11 @@ final class RecordingsViewModel: ObservableObject {
 
     private func updateLibrary(_ transform: (RecordingLibrary) -> RecordingLibrary) {
         let next = transform(library)
-        store.save(next)
+        do {
+            try store.save(next)
+        } catch {
+            return
+        }
         library = next
         guard var d = detail, let updated = next.get(id: d.recording.id) else { return }
         if updated.saHz != d.recording.saHz || updated.ragaKey != d.recording.ragaKey || updated.externalTanpura != d.recording.externalTanpura

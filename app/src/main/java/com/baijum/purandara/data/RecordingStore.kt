@@ -54,28 +54,32 @@ class RecordingStore(context: Context) {
     /** The saved library, without entries whose files are gone; stray files are removed. */
     fun load(): RecordingLibrary {
         folder.mkdirs()
-        val text = try {
-            if (index.isFile) index.readText() else null
-        } catch (e: IOException) {
-            Log.w(TAG, "could not read the recordings index", e)
+        val indexExists = index.isFile
+        val text = if (indexExists) {
+            try {
+                index.readText()
+            } catch (e: IOException) {
+                Log.w(TAG, "could not read the recordings index", e)
+                null
+            }
+        } else {
             null
         }
         val files = folder.list()?.toList().orEmpty()
         val library = RecordingLibrary.decode(text).withFiles(files)
-        library.strayFiles(files).forEach { File(folder, it).delete() }
+        if (!indexExists || text != null) {
+            library.strayFiles(files).forEach { File(folder, it).delete() }
+        }
         return library
     }
 
     /** Writes the index atomically (a temporary file, then a rename). */
+    @Throws(IOException::class)
     fun save(library: RecordingLibrary) {
-        try {
-            folder.mkdirs()
-            val tmp = File(folder, "${RecordingLibrary.INDEX_FILE_NAME}.tmp")
-            tmp.writeText(library.encode())
-            if (!tmp.renameTo(index)) throw IOException("rename failed")
-        } catch (e: IOException) {
-            Log.e(TAG, "could not save the recordings index", e)
-        }
+        folder.mkdirs()
+        val tmp = File(folder, "${RecordingLibrary.INDEX_FILE_NAME}.tmp")
+        tmp.writeText(library.encode())
+        if (!tmp.renameTo(index)) throw IOException("rename failed")
     }
 
     /** The student's own ragas (`ragas.json` beside the index); none if missing or damaged. */
