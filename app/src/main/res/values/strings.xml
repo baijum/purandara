@@ -28,6 +28,11 @@
     <string name="strictness_steady">Steady</string>
     <string name="strictness_precise">Precise</string>
     <string name="strictness_desc">In tune within ±%1$d cents, close within ±%2$d.</string>
+    <string name="practice_range">Trace range</string>
+    <string name="range_madhya">Madhya</string>
+    <string name="range_mandra_madhya">+ Mandra</string>
+    <string name="range_madhya_tara">+ Tara</string>
+    <string name="range_all">All</string>
     <string name="practise_sa">Practise Sa</string>
     <string name="find_my_sa">Find my Sa</string>
     <string name="shruti_title">Shruti practice</string>

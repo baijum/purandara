@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.baijum.purandara.domain.CustomRagas
 import com.baijum.purandara.recording.PitchTrack
+import com.baijum.purandara.recording.PracticeRange
 import com.baijum.purandara.recording.Recording
 import com.baijum.purandara.recording.RecordingLibrary
 import com.baijum.purandara.recording.Scale
@@ -41,6 +42,12 @@ class RecordingStore(context: Context) {
     var externalTanpura: Boolean
         get() = preferences.getBoolean(KEY_TANPURA, false)
         set(value) = preferences.edit().putBoolean(KEY_TANPURA, value).apply()
+
+    var practiceRange: PracticeRange
+        get() = preferences.getString(KEY_PRACTICE_RANGE, null)
+            ?.let { name -> PracticeRange.entries.firstOrNull { it.name == name } }
+            ?: PracticeRange.MADHYA
+        set(value) = preferences.edit().putString(KEY_PRACTICE_RANGE, value.name).apply()
     private val index = File(folder, RecordingLibrary.INDEX_FILE_NAME)
     private val ragasFile = File(folder, CustomRagas.FILE_NAME)
 
@@ -123,6 +130,7 @@ class RecordingStore(context: Context) {
         const val KEY_INTENT_RAGA = "intent_raga"
         const val KEY_INTENT_SCALE = "intent_scale"
         const val KEY_RECENT_RAGAS = "recent_ragas"
+        const val KEY_PRACTICE_RANGE = "practice_range"
         const val RECENT = 3
     }
 }

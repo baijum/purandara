@@ -80,4 +80,31 @@ class RecordingPitchMonitorTest {
         assertNotNull(r)
         assertTrue(r.inRaga, "without a raga every position is in-raga")
     }
+
+    @Test fun tracePopulatedOnDetection() {
+        val m = monitor()
+        val tone = VoiceSignals.voice(SA_HZ, 0.5, rate)
+        m.feed(tone, tone.size)
+        assertTrue(m.trace.isNotEmpty(), "trace should have points after feeding a tone")
+        val cents = m.trace.map { it.centsFromSa }
+        assertTrue(cents.all { abs(it) < 50 }, "Sa tone should produce trace near 0 cents: $cents")
+    }
+
+    @Test fun swaraLinesContainSa() {
+        val m = monitor(raga = Raga.MAYAMALAVAGOWLA)
+        val saLines = m.swaraLines.filter { it.isSa }
+        assertEquals(2, saLines.size, "should have Sa and upper Sa")
+        assertEquals(0.0, saLines.first().cents, "Sa should be at 0 cents")
+        assertEquals(1200.0, saLines.last().cents, "upper Sa should be at 1200 cents")
+    }
+
+    @Test fun mandraMadhyaRangeHasThreeSas() {
+        val m = RecordingPitchMonitor(rate, SA_HZ, Raga.MAYAMALAVAGOWLA, Tuning.JUST, Strictness.PRECISE,
+            PracticeRange.MANDRA_MADHYA)
+        val saLines = m.swaraLines.filter { it.isSa }
+        assertEquals(3, saLines.size, "mandra+madhya should have 3 Sa lines")
+        assertEquals(-1200.0, saLines[0].cents)
+        assertEquals(0.0, saLines[1].cents)
+        assertEquals(1200.0, saLines[2].cents)
+    }
 }

@@ -36,7 +36,10 @@ import com.baijum.purandara.domain.CustomRagas
 import com.baijum.purandara.domain.Ragas
 import com.baijum.purandara.singalong.Strictness
 import com.baijum.purandara.singalong.SwaraReading
+import com.baijum.purandara.recording.PitchPoint
+import com.baijum.purandara.recording.PracticeRange
 import com.baijum.purandara.recording.RecordingPitchMonitor
+import com.baijum.purandara.recording.SwaraLine
 import com.baijum.purandara.recording.Transcription
 import com.baijum.purandara.singalong.PitchLane
 import kotlinx.coroutines.Dispatchers
@@ -73,8 +76,14 @@ data class RecorderUi(
     /** What the student means to sing: [scale] of this raga, or singing freely (docs/plan-recording-insights.md). */
     val ragaKey: String? = null,
     val scale: Scale? = null,
+    /** Which octaves the live trace shows. */
+    val practiceRange: PracticeRange = PracticeRange.MADHYA,
     /** Live pitch reading during recording (approximate, YIN-only). */
     val pitch: SwaraReading? = null,
+    /** Rolling pitch trace for the live trace view. */
+    val trace: List<PitchPoint> = emptyList(),
+    /** Swara reference lines for the live trace (set once at recording start). */
+    val swaraLines: List<SwaraLine> = emptyList(),
 ) {
     /** Recording, in the first seconds with a tanpura: the app is learning it, the student waits. */
     val listening: Boolean get() = recording && tanpura && seconds < TanpuraProfile.LISTEN_SECONDS
@@ -250,9 +259,16 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
                 recorder = RecorderUi(
                     saMidi = saMidi, saCents = saCents, tanpura = store.externalTanpura,
                     ragaKey = store.intentRaga, scale = store.intentScale.takeIf { store.intentRaga != null },
+                    practiceRange = store.practiceRange,
                 ),
             )
         }
+    }
+
+    fun setPracticeRange(range: PracticeRange) {
+        if (_state.value.recorder.recording) return
+        store.practiceRange = range
+        _state.update { it.copy(recorder = it.recorder.copy(practiceRange = range)) }
     }
 
     /** The Record screen's "External tanpura playing" switch (remembered). */
@@ -278,18 +294,19 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         val raga = ui.ragaKey?.let { Ragas.byKey(it) }
         if (liveModel == null) liveModel = try { NeuralPitchSupervisor(getApplication<Application>().assets) } catch (_: Exception) { null }
         val model = liveModel
-        val monitor = RecordingPitchMonitor(source.sampleRate, saHz, raga, tuning, strictness, model = model)
+        val range = ui.practiceRange
+        val monitor = RecordingPitchMonitor(source.sampleRate, saHz, raga, tuning, strictness, practiceRange = range, model = model)
         val r = Recorder(
             source, file, RecordingLibrary.MAX_SECONDS,
             onLevel = { rms, seconds -> _state.update { it.copy(recorder = it.recorder.copy(level = rms, seconds = seconds)) } },
             onFinished = { seconds -> mainHandler.post { onRecorded(id, seconds) } },
             pitchMonitor = monitor,
-            onPitch = { reading -> _state.update { it.copy(recorder = it.recorder.copy(pitch = reading)) } },
+            onPitch = { reading -> _state.update { it.copy(recorder = it.recorder.copy(pitch = reading, trace = monitor.trace)) } },
         )
         recorder = r
         recordingId = id
         recordingStarted = System.currentTimeMillis()
-        _state.update { it.copy(recorder = it.recorder.copy(recording = true, seconds = 0.0, level = 0f, failed = false)) }
+        _state.update { it.copy(recorder = it.recorder.copy(recording = true, seconds = 0.0, level = 0f, failed = false, swaraLines = monitor.swaraLines)) }
         r.start()
     }
 

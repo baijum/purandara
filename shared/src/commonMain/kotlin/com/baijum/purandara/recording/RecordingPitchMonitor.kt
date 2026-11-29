@@ -1,6 +1,7 @@
 package com.baijum.purandara.recording
 
 import com.baijum.purandara.domain.Raga
+import com.baijum.purandara.domain.Swara
 import com.baijum.purandara.domain.Tuning
 import com.baijum.purandara.pitch.NeuralArbitrator
 import com.baijum.purandara.pitch.PitchDetector
@@ -12,6 +13,44 @@ import com.baijum.purandara.singalong.PitchPipeline
 import com.baijum.purandara.singalong.Strictness
 import com.baijum.purandara.singalong.SwaraMapper
 import com.baijum.purandara.singalong.SwaraReading
+import kotlin.math.log2
+
+/** A pitch reading at a point in time, for the live trace. */
+data class PitchPoint(val timeSeconds: Double, val centsFromSa: Double)
+
+/** A raga swara's position on the trace, as a horizontal reference line. */
+data class SwaraLine(val label: String, val cents: Double, val isSa: Boolean)
+
+/** Which octaves the live trace shows. */
+enum class PracticeRange {
+    MADHYA,
+    MANDRA_MADHYA,
+    MADHYA_TARA,
+    ALL,
+    ;
+
+    val lowCents: Double get() = when (this) {
+        MADHYA, MADHYA_TARA -> -MARGIN
+        MANDRA_MADHYA, ALL -> -OCTAVE - MARGIN
+    }
+
+    val highCents: Double get() = when (this) {
+        MADHYA, MANDRA_MADHYA -> OCTAVE + MARGIN
+        MADHYA_TARA, ALL -> 2 * OCTAVE + MARGIN
+    }
+
+    val octaves: List<Int> get() = when (this) {
+        MADHYA -> listOf(0)
+        MANDRA_MADHYA -> listOf(-1, 0)
+        MADHYA_TARA -> listOf(0, 1)
+        ALL -> listOf(-1, 0, 1)
+    }
+
+    companion object {
+        private const val OCTAVE = 1200.0
+        private const val MARGIN = 150.0
+    }
+}
 
 /**
  * Live pitch-to-swara monitor for the recording screen. Uses YIN with a
@@ -27,11 +66,13 @@ class RecordingPitchMonitor(
     raga: Raga?,
     tuning: Tuning,
     strictness: Strictness,
+    practiceRange: PracticeRange = PracticeRange.MADHYA,
     model: SwiftF0Model? = null,
 ) {
     constructor(sampleRate: Int, saHz: Double, raga: Raga?, tuning: Tuning, strictness: Strictness) :
-        this(sampleRate, saHz, raga, tuning, strictness, model = null)
+        this(sampleRate, saHz, raga, tuning, strictness, PracticeRange.MADHYA, model = null)
 
+    private val saHzStored = saHz
     private val detector = PitchDetector(silenceThreshold = SILENCE_RMS)
     private val arbitrator = NeuralArbitrator(NeuralArbitrator.SUPERVISOR_INTERVAL, octaveOnly = true)
     private val smoothing = ArrayDeque<Double>(SMOOTHING_FRAMES)
@@ -45,9 +86,30 @@ class RecordingPitchMonitor(
     private var sampleCount = 0L
     private var previousHz: Double? = null
     private var lastValidTime = 0.0
+    private val tracePoints = ArrayDeque<PitchPoint>(TRACE_CAPACITY)
 
     var reading: SwaraReading? = null
         private set
+
+    var trace: List<PitchPoint> = emptyList()
+        private set
+
+    val swaraLines: List<SwaraLine> = run {
+        val swaras = raga?.swaras ?: listOf(Swara.S, Swara.P)
+        val nonSa = swaras.filter { it.semitone != 0 }
+        val lines = mutableListOf<SwaraLine>()
+        for (oct in practiceRange.octaves) {
+            val base = CENTS_PER_OCTAVE * oct
+            lines.add(SwaraLine(octaveLabel("S", oct), base, true))
+            for (s in nonSa) {
+                val c = base + swaraCents(s, tuning)
+                lines.add(SwaraLine(octaveLabel(s.symbol.take(1), oct), c, false))
+            }
+        }
+        val topOct = practiceRange.octaves.last() + 1
+        lines.add(SwaraLine(octaveLabel("S", topOct), CENTS_PER_OCTAVE * topOct, true))
+        lines.sortedBy { it.cents }
+    }
 
     fun feed(samples: FloatArray, count: Int) {
         var offset = 0
@@ -84,9 +146,11 @@ class RecordingPitchMonitor(
         val time = sampleCount.toDouble() / sampleRate
         val yin = detector.detect(window, sampleRate, threshold = YIN_THRESHOLD, previousFrequency = previousHz)
         if (yin == null) {
-            previousHz = null
-            smoothing.clear()
-            if (time - lastValidTime > HOLD_SECONDS) reading = null
+            if (time - lastValidTime > HOLD_SECONDS) {
+                previousHz = null
+                smoothing.clear()
+                reading = null
+            }
             return
         }
         val hz = arbitrator.arbitrate(yin, arbitrator.currentResult()).frequencyHz
@@ -94,6 +158,13 @@ class RecordingPitchMonitor(
         if (smoothing.size == SMOOTHING_FRAMES) smoothing.removeFirst()
         smoothing.addLast(hz)
         val median = smoothing.sorted().let { it[it.size / 2] }
+
+        val cents = CENTS_PER_OCTAVE * log2(median / saHzStored)
+        while (tracePoints.isNotEmpty() && tracePoints.first().timeSeconds < time - TRACE_SECONDS) {
+            tracePoints.removeFirst()
+        }
+        tracePoints.addLast(PitchPoint(time, cents))
+        trace = tracePoints.toList()
 
         val detected = mapper.read(median)
         if (detected != null) {
@@ -119,7 +190,21 @@ class RecordingPitchMonitor(
     private companion object {
         const val YIN_THRESHOLD = 0.30
         const val SILENCE_RMS = 0.005f
-        const val HOLD_SECONDS = 0.3
+        const val HOLD_SECONDS = 1.5
         const val SMOOTHING_FRAMES = 5
+        const val CENTS_PER_OCTAVE = 1200.0
+        const val TRACE_SECONDS = 10.0
+        const val TRACE_CAPACITY = 1000
+
+        fun swaraCents(swara: Swara, tuning: Tuning): Double = when (tuning) {
+            Tuning.JUST -> CENTS_PER_OCTAVE * log2(swara.ratio)
+            Tuning.EQUAL -> 100.0 * swara.semitone
+        }
+
+        fun octaveLabel(letter: String, octave: Int): String = when {
+            octave < 0 -> letter + "̣"
+            octave == 0 -> letter
+            else -> letter + "′"
+        }
     }
 }

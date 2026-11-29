@@ -14,6 +14,8 @@ struct RecorderUI {
     var failed = false
     var saMidi = Int(Shruti.shared.DEFAULT_SA_MIDI)
     var saCents = 0
+    /// Which octaves the live trace shows.
+    var practiceRange: PracticeRange = .madhya
     /// The student's own tanpura is playing (docs/plan-recordings-tanpura.md).
     var tanpura = false
     /// What the student means to sing: `scale` of this raga, or singing freely (docs/plan-recording-insights.md).
@@ -21,6 +23,10 @@ struct RecorderUI {
     var scale: Scale?
     /// Live pitch reading during recording (approximate, YIN-only).
     var pitch: SwaraReading?
+    /// Rolling pitch trace for the live trace view.
+    var trace: [PitchPoint] = []
+    /// Swara reference lines for the live trace (set once at recording start).
+    var swaraLines: [SwaraLine] = []
 
     /// Recording, in the first seconds with a tanpura: the app is learning it, the student waits.
     var listening: Bool { recording && tanpura && seconds < TanpuraProfile.companion.LISTEN_SECONDS }
@@ -176,7 +182,8 @@ final class RecordingsViewModel: ObservableObject {
         if !recorder.recording && recorder.analysing == nil {
             let raga = UserDefaults.standard.string(forKey: Self.intentRagaKey).flatMap { Ragas.shared.byKey(key: $0) != nil ? $0 : nil }
             let scale = raga == nil ? nil : UserDefaults.standard.string(forKey: Self.intentScaleKey).flatMap(Self.scale(named:))
-            recorder = RecorderUI(saMidi: saMidi, saCents: saCents, tanpura: UserDefaults.standard.bool(forKey: Self.tanpuraKey),
+            recorder = RecorderUI(saMidi: saMidi, saCents: saCents, practiceRange: Self.loadPracticeRange(),
+                                  tanpura: UserDefaults.standard.bool(forKey: Self.tanpuraKey),
                                   ragaKey: raga, scale: scale)
         }
     }
@@ -277,6 +284,19 @@ final class RecordingsViewModel: ObservableObject {
         recorder.tanpura = playing
     }
 
+    private static let rangeKey = "recordingPracticeRange"
+
+    func setPracticeRange(_ range: PracticeRange) {
+        guard !recorder.recording else { return }
+        UserDefaults.standard.set(range.name, forKey: Self.rangeKey)
+        recorder.practiceRange = range
+    }
+
+    private static func loadPracticeRange() -> PracticeRange {
+        guard let name = UserDefaults.standard.string(forKey: rangeKey) else { return .madhya }
+        return [PracticeRange.madhya, .mandraMadhya, .madhyaTara, .all].first { $0.name == name } ?? .madhya
+    }
+
     /// The app left the screen: recording stops and keeps what it has; playback pauses.
     func onBackgrounded() {
         if recorder.recording { stopRecording() }
@@ -316,9 +336,11 @@ final class RecordingsViewModel: ObservableObject {
             recorder.failed = true
             return
         }
-        r.pitchMonitor = RecordingPitchMonitor(
+        let monitor = RecordingPitchMonitor(
             sampleRate: Int32(r.sampleRate), saHz: saHz, raga: raga, tuning: tuning, strictness: strictness,
-            model: NeuralPitchSupervisor.live)
+            practiceRange: recorder.practiceRange, model: NeuralPitchSupervisor.live)
+        r.pitchMonitor = monitor
+        recorder.swaraLines = monitor.swaraLines
         active = r
         recordingId = id
         recordingStarted = Int64(Date().timeIntervalSince1970 * 1000)
@@ -404,6 +426,9 @@ final class RecordingsViewModel: ObservableObject {
             Task { @MainActor in
                 guard let model, model.recorder.recording else { return }
                 model.recorder.pitch = box.value
+                if let monitor = model.active?.pitchMonitor {
+                    model.recorder.trace = monitor.trace
+                }
             }
         }
     }

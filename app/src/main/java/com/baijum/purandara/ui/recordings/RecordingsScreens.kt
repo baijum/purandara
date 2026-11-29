@@ -40,6 +40,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -89,9 +92,12 @@ import com.baijum.purandara.domain.Pitch
 import com.baijum.purandara.domain.CustomRagas
 import com.baijum.purandara.domain.Ragas
 import com.baijum.purandara.recording.HeardNote
+import com.baijum.purandara.recording.PitchPoint
 import com.baijum.purandara.recording.PitchTrack
+import com.baijum.purandara.recording.PracticeRange
 import com.baijum.purandara.recording.Recording
 import com.baijum.purandara.recording.RecordingLibrary
+import com.baijum.purandara.recording.SwaraLine
 import com.baijum.purandara.recording.TanpuraProfile
 import com.baijum.purandara.singalong.PitchLane
 import com.baijum.purandara.singalong.SwaraReading
@@ -227,6 +233,7 @@ fun RecordScreen(
                 else -> {
                     if (!recorder.recording) {
                         IntentPicker(recorder.ragaKey, recorder.scale, recentRagas, actions.onIntent, own, actions.onEditRaga)
+                        PracticeRangePicker(recorder.practiceRange, actions.onPracticeRange)
                         TanpuraSwitch(recorder.tanpura, actions.onTanpura, help = true)
                     }
                     val raga = recorder.ragaKey?.let { Ragas.byKey(it) }
@@ -267,7 +274,10 @@ private fun RecordControls(recorder: RecorderUi, actions: RecordingsActions) {
     Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.clearAndSetSemantics {})
     if (recorder.recording) {
         if (recorder.tanpura) TanpuraCue(recorder)
-        if (!recorder.listening) RecordingTuner(recorder.pitch)
+        if (!recorder.listening) {
+            RecordingTuner(recorder.pitch)
+            LivePitchTrace(recorder.trace, recorder.swaraLines, recorder.practiceRange)
+        }
         Text(clock(recorder.seconds), style = MaterialTheme.typography.displaySmall)
         LinearProgressIndicator(
             progress = { (recorder.level * LEVEL_GAIN).coerceIn(0f, 1f) },
@@ -394,6 +404,92 @@ private fun CentsGauge(
 }
 
 private const val GAUGE_RANGE = 50f
+
+/** Madhya / With Mandra / With Tara / All. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PracticeRangePicker(range: PracticeRange, onChange: (PracticeRange) -> Unit) {
+    Column {
+        Text(stringResource(R.string.practice_range), style = MaterialTheme.typography.titleSmall)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            val choices = listOf(
+                PracticeRange.MADHYA to R.string.range_madhya,
+                PracticeRange.MANDRA_MADHYA to R.string.range_mandra_madhya,
+                PracticeRange.MADHYA_TARA to R.string.range_madhya_tara,
+                PracticeRange.ALL to R.string.range_all,
+            )
+            choices.forEachIndexed { i, (choice, label) ->
+                SegmentedButton(
+                    selected = range == choice,
+                    onClick = { onChange(choice) },
+                    shape = SegmentedButtonDefaults.itemShape(i, choices.size),
+                ) { Text(stringResource(label)) }
+            }
+        }
+    }
+}
+
+/** Rolling pitch trace: the raga's swara lines and the voice's recent pitch. */
+@Composable
+private fun LivePitchTrace(trace: List<PitchPoint>, swaraLines: List<SwaraLine>, practiceRange: PracticeRange) {
+    if (swaraLines.isEmpty()) return
+    val colors = LiveTraceColors(
+        sa = MaterialTheme.colorScheme.primary,
+        line = MaterialTheme.colorScheme.outlineVariant,
+        label = MaterialTheme.colorScheme.onSurfaceVariant,
+        pitch = MaterialTheme.colorScheme.secondary,
+    )
+    val measurer = rememberTextMeasurer()
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(LIVE_TRACE_HEIGHT)
+            .clipToBounds()
+            .clearAndSetSemantics {},
+    ) {
+        val lowCents = practiceRange.lowCents
+        val highCents = practiceRange.highCents
+        val range = highCents - lowCents
+        val labelWidth = LIVE_TRACE_LABEL_DP.dp.toPx()
+
+        swaraLines.forEach { line ->
+            val y = (size.height * (1 - (line.cents - lowCents) / range)).toFloat()
+            val lineColor = if (line.isSa) colors.sa else colors.line
+            val strokeWidth = if (line.isSa) 2f else 1f
+            drawLine(lineColor, Offset(labelWidth, y), Offset(size.width, y), strokeWidth = strokeWidth)
+            drawText(
+                measurer, line.label,
+                Offset(0f, y - LIVE_TRACE_LABEL_RAISE),
+                style = TextStyle(color = colors.label, fontSize = LIVE_TRACE_LABEL_SP.sp),
+            )
+        }
+
+        if (trace.isNotEmpty()) {
+            val endTime = trace.last().timeSeconds
+            val startTime = maxOf(0.0, endTime - LIVE_TRACE_WINDOW)
+            val plotWidth = size.width - labelWidth
+            trace.forEach { point ->
+                if (point.timeSeconds >= startTime) {
+                    val x = labelWidth + ((point.timeSeconds - startTime) / LIVE_TRACE_WINDOW * plotWidth).toFloat()
+                    val fraction = (point.centsFromSa - lowCents) / range
+                    if (fraction in 0.0..1.0) {
+                        val y = (size.height * (1 - fraction)).toFloat()
+                        drawCircle(colors.pitch, radius = LIVE_TRACE_DOT, center = Offset(x, y))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class LiveTraceColors(val sa: Color, val line: Color, val label: Color, val pitch: Color)
+
+private val LIVE_TRACE_HEIGHT = 160.dp
+private const val LIVE_TRACE_WINDOW = 8.0
+private const val LIVE_TRACE_LABEL_DP = 22
+private const val LIVE_TRACE_LABEL_SP = 11
+private const val LIVE_TRACE_LABEL_RAISE = 18f
+private const val LIVE_TRACE_DOT = 2.5f
 
 /** "External tanpura playing": a switch with its label (and, on the Record screen, its help). */
 @Composable

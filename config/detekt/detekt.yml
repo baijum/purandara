@@ -14,9 +14,9 @@ complexity:
     threshold: 600
   TooManyFunctions:
     active: true
-    thresholdInFiles: 30
-    # PracticeViewModel gained the background/foreground lifecycle pair (issue #11).
-    thresholdInClasses: 32
+    thresholdInFiles: 32
+    # RecordingsViewModel gained setPracticeRange; RecordingsScreens gained PracticeRangePicker + LivePitchTrace.
+    thresholdInClasses: 34
     thresholdInInterfaces: 15
     thresholdInObjects: 30
   LongParameterList:

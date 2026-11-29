@@ -165,6 +165,7 @@ struct RecordView: View {
                                       onEditRaga: { recordings.editRaga($0) }) { raga, scale in
                             recordings.setIntent(raga: raga, scale: scale)
                         }
+                        PracticeRangePicker(range: recordings.recorder.practiceRange) { recordings.setPracticeRange($0) }
                         Toggle(isOn: Binding(get: { recordings.recorder.tanpura }, set: { recordings.setTanpura($0) })) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("External tanpura playing")
@@ -244,6 +245,7 @@ struct RecordView: View {
         }
         if r.recording && !r.listening {
             RecordingTuner(reading: r.pitch)
+            LivePitchTrace(trace: r.trace, swaraLines: r.swaraLines, range: r.practiceRange)
         }
         if r.recording {
             Text(RecordingText.clock(r.seconds))
@@ -330,6 +332,85 @@ private struct CentsGauge: View {
         .frame(height: 32)
         .accessibilityHidden(true)
         .animation(.spring(dampingFraction: 0.8), value: clamped)
+    }
+}
+
+// MARK: - Practice range picker
+
+private struct PracticeRangePicker: View {
+    let range: PracticeRange
+    let onChange: (PracticeRange) -> Void
+
+    private let choices: [(PracticeRange, String)] = [
+        (.madhya, "Madhya"),
+        (.mandraMadhya, "+ Mandra"),
+        (.madhyaTara, "+ Tara"),
+        (.all, "All"),
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Trace range").font(.subheadline.weight(.medium))
+            Picker("Trace range", selection: Binding(get: { range }, set: { onChange($0) })) {
+                ForEach(choices, id: \.0) { choice, label in
+                    Text(label).tag(choice)
+                }
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+}
+
+// MARK: - Live pitch trace
+
+/// Rolling pitch trace: the raga's swara lines and the voice's recent pitch.
+private struct LivePitchTrace: View {
+    let trace: [PitchPoint]
+    let swaraLines: [SwaraLine]
+    let range: PracticeRange
+
+    private let windowSeconds = 8.0
+    private let labelWidth: CGFloat = 24
+    private let dotRadius: CGFloat = 2.5
+
+    var body: some View {
+        if swaraLines.isEmpty { EmptyView() } else {
+            Canvas { context, size in
+                let lowCents = range.lowCents
+                let highCents = range.highCents
+                let centsRange = highCents - lowCents
+                let plotLeft = labelWidth
+
+                for line in swaraLines {
+                    let y = size.height * (1 - (line.cents - lowCents) / centsRange)
+                    let isSa = line.isSa
+                    let color: Color = isSa ? .accentColor : .secondary.opacity(0.4)
+                    let stroke: CGFloat = isSa ? 2 : 1
+                    context.stroke(
+                        Path { p in p.move(to: CGPoint(x: plotLeft, y: y)); p.addLine(to: CGPoint(x: size.width, y: y)) },
+                        with: .color(color), lineWidth: stroke)
+                    context.draw(Text(line.label).font(.system(size: 11)).foregroundColor(Color.subdued),
+                                 at: CGPoint(x: labelWidth / 2, y: y), anchor: .trailing)
+                }
+
+                guard let last = trace.last else { return }
+                let endTime = last.timeSeconds
+                let startTime = max(0, endTime - windowSeconds)
+                let plotWidth = size.width - plotLeft
+                for point in trace {
+                    guard point.timeSeconds >= startTime else { continue }
+                    let x = plotLeft + (point.timeSeconds - startTime) / windowSeconds * plotWidth
+                    let fraction = (point.centsFromSa - lowCents) / centsRange
+                    guard fraction >= 0, fraction <= 1 else { continue }
+                    let y = size.height * (1 - fraction)
+                    context.fill(Circle().path(in: CGRect(x: x - dotRadius, y: y - dotRadius,
+                                                          width: dotRadius * 2, height: dotRadius * 2)),
+                                 with: .color(.orange))
+                }
+            }
+            .frame(height: 160)
+            .accessibilityHidden(true)
+        }
     }
 }
 

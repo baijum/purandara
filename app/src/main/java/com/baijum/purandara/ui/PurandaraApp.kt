@@ -271,6 +271,7 @@ private fun RecordingsRoute(
         onChangeSa = recordings::changeSa,
         onChangeRaga = recordings::changeRaga,
         onDelete = recordings::delete,
+        onPracticeRange = recordings::setPracticeRange,
         onTanpura = recordings::setTanpura,
         onIntent = recordings::setIntent,
         onChangeIntent = recordings::changeIntent,
