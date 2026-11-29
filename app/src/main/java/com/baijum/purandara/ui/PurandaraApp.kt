@@ -231,12 +231,14 @@ private fun libraryState(state: PracticeUiState, recordings: RecordingsUiState) 
     raga = state.settings.raga,
     previewRagaKey = state.previewRagaKey,
     ownRagas = recordings.customRagas.ragas,
+    strictness = state.settings.strictness,
 )
 
 private fun libraryActions(viewModel: PracticeViewModel, recordings: RecordingsViewModel, openPage: (NavDestination) -> Unit) = LibraryActions(
     onSelect = { varisai -> viewModel.select(varisai) },
     onToggleTanpura = viewModel::toggleTanpura,
     onSaChange = { midi -> viewModel.updateSettings { it.copy(saMidi = midi) } },
+    onStrictnessChange = { s -> viewModel.updateSettings { it.copy(strictness = s) } },
     onRagaChange = { raga -> viewModel.updateSettings { it.copy(ragaKey = raga.key) } },
     onPreviewRaga = { raga -> viewModel.preview(raga) },
     onStopPreview = { viewModel.preview(null) },

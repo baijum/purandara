@@ -19,6 +19,8 @@ struct RecorderUI {
     /// What the student means to sing: `scale` of this raga, or singing freely (docs/plan-recording-insights.md).
     var ragaKey: String?
     var scale: Scale?
+    /// Live pitch reading during recording (approximate, YIN-only).
+    var pitch: SwaraReading?
 
     /// Recording, in the first seconds with a tanpura: the app is learning it, the student waits.
     var listening: Bool { recording && tanpura && seconds < TanpuraProfile.companion.LISTEN_SECONDS }
@@ -292,12 +294,15 @@ final class RecordingsViewModel: ObservableObject {
     func startRecording() {
         guard active == nil, recorder.analysing == nil else { return }
         let id = UUID().uuidString.lowercased()
+        let saHz = Shruti.shared.saHz(midi: Int32(recorder.saMidi), cents: Int32(recorder.saCents))
+        let raga = recorder.ragaKey.flatMap { Ragas.shared.byKey(key: $0) }
         let r = Self.makeRecorder(deliver: Self.levelHandler(self), limit: Self.limitHandler(self))
+        r.onPitch = Self.pitchHandler(self)
         do {
             #if DEBUG
             if let cents = syntheticSingerCents {
                 try r.startSynthetic(
-                    url: store.audioURL(id), saHz: Shruti.shared.saHz(midi: Int32(recorder.saMidi), cents: Int32(recorder.saCents)),
+                    url: store.audioURL(id), saHz: saHz,
                     cents: cents, silentSeconds: recorder.tanpura ? TanpuraProfile.companion.LISTEN_SECONDS : 0)
             } else {
                 try r.start(url: store.audioURL(id))
@@ -311,6 +316,9 @@ final class RecordingsViewModel: ObservableObject {
             recorder.failed = true
             return
         }
+        r.pitchMonitor = RecordingPitchMonitor(
+            sampleRate: Int32(r.sampleRate), saHz: saHz, raga: raga, tuning: tuning, strictness: strictness,
+            model: NeuralPitchSupervisor.live)
         active = r
         recordingId = id
         recordingStarted = Int64(Date().timeIntervalSince1970 * 1000)
@@ -388,6 +396,16 @@ final class RecordingsViewModel: ObservableObject {
 
     nonisolated private static func limitHandler(_ model: RecordingsViewModel) -> @Sendable () -> Void {
         { [weak model] in Task { @MainActor in model?.stopRecording() } }
+    }
+
+    nonisolated private static func pitchHandler(_ model: RecordingsViewModel) -> @Sendable (SwaraReading?) -> Void {
+        { [weak model] reading in
+            let box = Handoff(reading)
+            Task { @MainActor in
+                guard let model, model.recorder.recording else { return }
+                model.recorder.pitch = box.value
+            }
+        }
     }
 
     nonisolated private static func progressHandler(_ model: RecordingsViewModel) -> @Sendable (Double) -> Void {

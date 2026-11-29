@@ -33,7 +33,7 @@ enum class Zone {
  * setting: beginners start gentle and tighten as they improve.
  */
 enum class Strictness(val inTuneCents: Double, val closeCents: Double) {
-    GENTLE(20.0, 40.0),
+    GENTLE(25.0, 50.0),
     STEADY(15.0, 30.0),
     PRECISE(10.0, 25.0),
 }

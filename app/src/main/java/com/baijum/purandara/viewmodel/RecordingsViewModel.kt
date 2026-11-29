@@ -35,6 +35,8 @@ import com.baijum.purandara.recording.Scale
 import com.baijum.purandara.domain.CustomRagas
 import com.baijum.purandara.domain.Ragas
 import com.baijum.purandara.singalong.Strictness
+import com.baijum.purandara.singalong.SwaraReading
+import com.baijum.purandara.recording.RecordingPitchMonitor
 import com.baijum.purandara.recording.Transcription
 import com.baijum.purandara.singalong.PitchLane
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +73,8 @@ data class RecorderUi(
     /** What the student means to sing: [scale] of this raga, or singing freely (docs/plan-recording-insights.md). */
     val ragaKey: String? = null,
     val scale: Scale? = null,
+    /** Live pitch reading during recording (approximate, YIN-only). */
+    val pitch: SwaraReading? = null,
 ) {
     /** Recording, in the first seconds with a tanpura: the app is learning it, the student waits. */
     val listening: Boolean get() = recording && tanpura && seconds < TanpuraProfile.LISTEN_SECONDS
@@ -130,6 +134,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     private var saMidi: Int = Shruti.DEFAULT_SA_MIDI
     private var saCents: Int = 0
     private var strictness: Strictness = Strictness.PRECISE
+    private var liveModel: NeuralPitchSupervisor? = null
     private var recorder: Recorder? = null
     private var recordingId: String? = null
     private var reanalysing: Job? = null
@@ -263,16 +268,23 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
         val ui = _state.value.recorder
         val id = UUID.randomUUID().toString()
         val file = store.audioFile(id)
+        val saHz = Shruti.saHz(ui.saMidi, ui.saCents)
         val synthetic = debugSyntheticSingerCents
         val source = if (synthetic != null) {
-            SyntheticSingerInput(Shruti.saHz(ui.saMidi, ui.saCents), synthetic, if (ui.tanpura) TanpuraProfile.LISTEN_SECONDS else 0.0)
+            SyntheticSingerInput(saHz, synthetic, if (ui.tanpura) TanpuraProfile.LISTEN_SECONDS else 0.0)
         } else {
             MicInput(audioManager)
         }
+        val raga = ui.ragaKey?.let { Ragas.byKey(it) }
+        if (liveModel == null) liveModel = try { NeuralPitchSupervisor(getApplication<Application>().assets) } catch (_: Exception) { null }
+        val model = liveModel
+        val monitor = RecordingPitchMonitor(source.sampleRate, saHz, raga, tuning, strictness, model = model)
         val r = Recorder(
             source, file, RecordingLibrary.MAX_SECONDS,
             onLevel = { rms, seconds -> _state.update { it.copy(recorder = it.recorder.copy(level = rms, seconds = seconds)) } },
             onFinished = { seconds -> mainHandler.post { onRecorded(id, seconds) } },
+            pitchMonitor = monitor,
+            onPitch = { reading -> _state.update { it.copy(recorder = it.recorder.copy(pitch = reading)) } },
         )
         recorder = r
         recordingId = id
@@ -507,6 +519,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
     override fun onCleared() {
         recorder?.stopAndWait()
         releasePlayer()
+        (liveModel as? AutoCloseable)?.close()
     }
 
     private companion object {

@@ -242,6 +242,9 @@ struct RecordView: View {
         if r.recording && r.tanpura {
             TanpuraCue(listening: r.listening, secondsLeft: Int((TanpuraProfile.companion.LISTEN_SECONDS - r.seconds).rounded(.up)))
         }
+        if r.recording && !r.listening {
+            RecordingTuner(reading: r.pitch)
+        }
         if r.recording {
             Text(RecordingText.clock(r.seconds))
                 .font(.largeTitle.monospacedDigit())
@@ -249,11 +252,84 @@ struct RecordView: View {
                 .accessibilityLabel(Text("Recording, \(RecordingText.spokenDuration(r.seconds))"))
                 .accessibilityAddTraits(.updatesFrequently)
             ProgressView(value: min(1, Double(r.level) * 4))
-                .accessibilityHidden(true) // decorative level meter
+                .scaleEffect(y: 0.5)
+                .accessibilityHidden(true)
             if r.seconds >= Double(RecordingLibrary.companion.WARN_SECONDS) {
                 Text("Recording stops at 10 minutes.")
             }
         }
+    }
+}
+
+// MARK: - Live tuner
+
+/// The nearest swara, zone word and a cents gauge, shown during recording.
+private struct RecordingTuner: View {
+    let reading: SwaraReading?
+
+    var body: some View {
+        VStack(spacing: 6) {
+            if let reading {
+                let zone = reading.zone()
+                let color = zoneColor(zone)
+                Text(SingAlongText.label(reading.swara, octave: Int(reading.octave)))
+                    .font(.system(size: 48, weight: .bold, design: .rounded))
+                    .foregroundStyle(color)
+                Text(SingAlongText.zoneWord(zone, cents: reading.centsOff))
+                    .font(.headline)
+                    .foregroundStyle(color)
+                CentsGauge(cents: reading.centsOff, color: color)
+                    .id("\(reading.swara.name).\(reading.octave)")
+            } else {
+                Text("—")
+                    .font(.system(size: 48, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color.subdued)
+                Text(String(localized: "Not hearing you yet"))
+                    .font(.headline)
+                    .foregroundStyle(Color.subdued)
+                CentsGauge(cents: nil, color: Color.subdued)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(SingAlongText.live(reading))
+        .accessibilityAddTraits(.updatesFrequently)
+    }
+
+    private func zoneColor(_ zone: Zone) -> Color {
+        switch zone {
+        case .inTune: return .accentColor
+        case .close: return .orange
+        default: return .red
+        }
+    }
+}
+
+private struct CentsGauge: View {
+    let cents: Double?
+    let color: Color
+
+    var body: some View {
+        let clamped = cents.map { Float(min(50, max(-50, $0))) } ?? 0
+        Canvas { context, size in
+            let midY = size.height / 2
+            let halfRange = size.width * 0.4
+            let left = size.width / 2 - halfRange
+            let right = size.width / 2 + halfRange
+            let track = Path { p in p.move(to: CGPoint(x: left, y: midY)); p.addLine(to: CGPoint(x: right, y: midY)) }
+            context.stroke(track, with: .color(.secondary.opacity(0.4)), lineWidth: 2)
+            let tick = Path { p in
+                p.move(to: CGPoint(x: size.width / 2, y: midY - 8))
+                p.addLine(to: CGPoint(x: size.width / 2, y: midY + 8))
+            }
+            context.stroke(tick, with: .color(.secondary.opacity(0.4)), lineWidth: 2)
+            if cents != nil {
+                let dotX = size.width / 2 + Double(clamped) / 50 * halfRange
+                context.fill(Circle().path(in: CGRect(x: dotX - 8, y: midY - 8, width: 16, height: 16)), with: .color(color))
+            }
+        }
+        .frame(height: 32)
+        .accessibilityHidden(true)
+        .animation(.spring(dampingFraction: 0.8), value: clamped)
     }
 }
 

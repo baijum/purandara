@@ -15,9 +15,11 @@ final class Recorder: @unchecked Sendable {
     // Guarded by `lock`.
     private var file: AVAudioFile?
     private var frames: AVAudioFramePosition = 0
-    private var sampleRate: Double = 44_100
+    private(set) var sampleRate: Double = 44_100
     private var limitReported = false
     private var synthetic: Thread?
+    var pitchMonitor: RecordingPitchMonitor?
+    var onPitch: (@Sendable (SwaraReading?) -> Void)?
 
     init(maxSeconds: Double, onLevel: @escaping @Sendable (Float, Double) -> Void, onLimit: @escaping @Sendable () -> Void) {
         self.maxSeconds = maxSeconds
@@ -128,6 +130,11 @@ final class Recorder: @unchecked Sendable {
         }
         guard seconds > 0 else { return }
         onLevel(rms, seconds)
+        if let monitor = pitchMonitor {
+            let samples = FloatBridge.shared.toFloatArray(source: dest, count: Int32(n))
+            monitor.feed(samples: samples, count: Int32(n))
+            onPitch?(monitor.reading)
+        }
         if reachedLimit { onLimit() }
     }
 

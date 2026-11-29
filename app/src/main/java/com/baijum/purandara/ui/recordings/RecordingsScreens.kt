@@ -94,6 +94,10 @@ import com.baijum.purandara.recording.Recording
 import com.baijum.purandara.recording.RecordingLibrary
 import com.baijum.purandara.recording.TanpuraProfile
 import com.baijum.purandara.singalong.PitchLane
+import com.baijum.purandara.singalong.SwaraReading
+import com.baijum.purandara.singalong.Zone
+import com.baijum.purandara.ui.player.liveText
+import com.baijum.purandara.ui.player.swaraLabel
 import com.baijum.purandara.ui.FineTuneControl
 import com.baijum.purandara.ui.LocalReduceMotion
 import com.baijum.purandara.ui.SaPicker
@@ -263,11 +267,11 @@ private fun RecordControls(recorder: RecorderUi, actions: RecordingsActions) {
     Text(label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.clearAndSetSemantics {})
     if (recorder.recording) {
         if (recorder.tanpura) TanpuraCue(recorder)
-        // Not a live region: a screen reader reads it when focused, not every second.
+        if (!recorder.listening) RecordingTuner(recorder.pitch)
         Text(clock(recorder.seconds), style = MaterialTheme.typography.displaySmall)
         LinearProgressIndicator(
             progress = { (recorder.level * LEVEL_GAIN).coerceIn(0f, 1f) },
-            modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}, // decorative level meter
+            modifier = Modifier.fillMaxWidth().height(2.dp).clearAndSetSemantics {},
         )
         if (recorder.seconds >= RecordingLibrary.WARN_SECONDS) {
             Text(
@@ -304,6 +308,92 @@ private fun TanpuraCue(recorder: RecorderUi) {
         Text(left.toString(), style = MaterialTheme.typography.displayMedium, modifier = Modifier.clearAndSetSemantics {})
     }
 }
+
+/** Live swara tuner: the nearest swara, zone word and a cents gauge. */
+@Composable
+private fun RecordingTuner(reading: SwaraReading?) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val spoken = liveText(reading)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.semantics(mergeDescendants = true) {
+            liveRegion = LiveRegionMode.Polite
+            stateDescription = spoken
+        },
+    ) {
+        if (reading != null) {
+            val color = zoneColor(reading.zone)
+            Text(
+                swaraLabel(reading.swara, reading.octave),
+                style = MaterialTheme.typography.displayMedium,
+                color = color,
+            )
+            Text(tunerZoneWord(reading.zone, reading.centsOff), style = MaterialTheme.typography.titleMedium, color = color)
+            CentsGauge(reading.centsOff, reading.swara, reading.octave, color)
+        } else {
+            Text("—", style = MaterialTheme.typography.displayMedium, color = muted)
+            Text(stringResource(R.string.silent), style = MaterialTheme.typography.titleMedium, color = muted)
+            CentsGauge(cents = null, swara = null, octave = 0, color = muted)
+        }
+    }
+}
+
+@Composable
+private fun tunerZoneWord(zone: Zone, cents: Double): String = when {
+    zone == Zone.IN_TUNE -> stringResource(R.string.zone_in_tune)
+    zone == Zone.CLOSE && cents > 0 -> stringResource(R.string.zone_slightly_high)
+    zone == Zone.CLOSE -> stringResource(R.string.zone_slightly_low)
+    cents > 0 -> stringResource(R.string.zone_high)
+    else -> stringResource(R.string.zone_low)
+}
+
+@Composable
+private fun zoneColor(zone: Zone): Color = when (zone) {
+    Zone.IN_TUNE -> MaterialTheme.colorScheme.primary
+    Zone.CLOSE -> MaterialTheme.colorScheme.secondary
+    Zone.OFF -> MaterialTheme.colorScheme.error
+}
+
+@Composable
+private fun CentsGauge(
+    cents: Double?,
+    swara: com.baijum.purandara.domain.Swara?,
+    octave: Int,
+    color: Color,
+) {
+    val swaraKey = if (swara != null) "${swara.symbol}$octave" else "none"
+    val reduceMotion = LocalReduceMotion.current
+    val target = cents?.toFloat()?.coerceIn(-GAUGE_RANGE, GAUGE_RANGE) ?: 0f
+    val animated by if (reduceMotion) {
+        remember(swaraKey) { mutableStateOf(target) }.also { it.value = target }
+    } else {
+        androidx.compose.animation.core.animateFloatAsState(
+            targetValue = target,
+            animationSpec = androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 300f),
+            label = "cents",
+        )
+    }
+    val trackColor = MaterialTheme.colorScheme.outlineVariant
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(32.dp)
+            .clearAndSetSemantics {},
+    ) {
+        val midY = size.height / 2
+        val halfRange = size.width * 0.4f
+        val left = size.width / 2 - halfRange
+        val right = size.width / 2 + halfRange
+        drawLine(trackColor, Offset(left, midY), Offset(right, midY), strokeWidth = 2f)
+        drawLine(trackColor, Offset(size.width / 2, midY - 8), Offset(size.width / 2, midY + 8), strokeWidth = 2f)
+        if (cents != null) {
+            val dotX = size.width / 2 + (animated / GAUGE_RANGE) * halfRange
+            drawCircle(color, radius = 8.dp.toPx(), center = Offset(dotX, midY))
+        }
+    }
+}
+
+private const val GAUGE_RANGE = 50f
 
 /** "External tanpura playing": a switch with its label (and, on the Record screen, its help). */
 @Composable

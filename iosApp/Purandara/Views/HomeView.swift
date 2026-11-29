@@ -297,6 +297,18 @@ struct SaSection: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.vertical, 2)
+            VStack(alignment: .leading, spacing: 6) {
+                Picker("Strictness", selection: $viewModel.settings.strictness) {
+                    Text("Gentle").tag(PracticeSettings.StrictnessChoice.gentle)
+                    Text("Steady").tag(PracticeSettings.StrictnessChoice.steady)
+                    Text("Precise").tag(PracticeSettings.StrictnessChoice.precise)
+                }
+                .pickerStyle(.segmented)
+                Text("In tune within ±\(Int(viewModel.settings.strictness.kotlin.inTuneCents)) cents, close within ±\(Int(viewModel.settings.strictness.kotlin.closeCents)).")
+                    .font(.footnote)
+                    .foregroundStyle(Color.subdued)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         } header: {
             Text("Your Sa (Shruthi)")
                 .foregroundStyle(Color.subdued)

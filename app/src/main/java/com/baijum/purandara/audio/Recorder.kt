@@ -13,6 +13,8 @@ import android.media.audiofx.AutomaticGainControl
 import android.os.Process
 import android.util.Log
 import androidx.annotation.RequiresPermission
+import com.baijum.purandara.recording.RecordingPitchMonitor
+import com.baijum.purandara.singalong.SwaraReading
 import java.io.File
 import java.nio.ByteOrder
 import kotlin.math.PI
@@ -156,6 +158,8 @@ class Recorder(
     private val maxSeconds: Int,
     private val onLevel: (rms: Float, seconds: Double) -> Unit,
     private val onFinished: (seconds: Double?) -> Unit,
+    private val pitchMonitor: RecordingPitchMonitor? = null,
+    private val onPitch: ((SwaraReading?) -> Unit)? = null,
 ) {
     @Volatile private var running = false
     private var thread: Thread? = null
@@ -189,6 +193,7 @@ class Recorder(
             val w = AacWriter(file, rate)
             writer = w
             val chunk = ShortArray(CHUNK)
+            val floatChunk = if (pitchMonitor != null) FloatArray(CHUNK) else null
             val maxFrames = maxSeconds.toLong() * rate
             while (running && frames < maxFrames) {
                 val n = source.read(chunk)
@@ -196,6 +201,11 @@ class Recorder(
                 w.write(chunk, n)
                 frames += n
                 onLevel(rms(chunk, n), frames.toDouble() / rate)
+                if (pitchMonitor != null && floatChunk != null) {
+                    for (i in 0 until n) floatChunk[i] = chunk[i] / SHORT_SCALE_F
+                    pitchMonitor.feed(floatChunk, n)
+                    onPitch?.invoke(pitchMonitor.reading)
+                }
             }
             w.endOfStream()
         } catch (e: Exception) {
@@ -220,6 +230,7 @@ class Recorder(
         const val TAG = "Recorder"
         const val CHUNK = 2048 // samples: about 46 ms at 44.1 kHz
         const val SHORT_SCALE = 32768.0
+        const val SHORT_SCALE_F = 32768f
     }
 }
 

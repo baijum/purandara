@@ -7,6 +7,7 @@ import com.baijum.purandara.domain.varisai.VarisaiCatalog
 import com.baijum.purandara.practice.PracticeHistory
 import com.baijum.purandara.practice.RunPlans
 import com.baijum.purandara.domain.varisai.VarisaiSet
+import com.baijum.purandara.singalong.Strictness
 
 /** What Home and the set pages show. */
 data class LibraryState(
@@ -24,6 +25,7 @@ data class LibraryState(
     val previewRagaKey: String? = null,
     /** The student's own ragas, for the raga list (docs/plan-own-raga-varisais.md). */
     val ownRagas: List<CustomRaga> = emptyList(),
+    val strictness: Strictness = Strictness.PRECISE,
 )
 
 /** What Home and the set pages can do. */
@@ -42,6 +44,7 @@ data class LibraryActions(
     val onOpenRun: (VarisaiSet) -> Unit = {},
     /** Home: open a set's page. */
     val onOpenSet: (VarisaiSet) -> Unit = {},
+    val onStrictnessChange: (Strictness) -> Unit = {},
     /** A set page shown on its own (not as a menu destination): back to Home. */
     val onBack: () -> Unit = {},
 )

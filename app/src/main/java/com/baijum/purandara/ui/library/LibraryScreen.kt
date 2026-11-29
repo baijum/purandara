@@ -57,6 +57,7 @@ import com.baijum.purandara.navigation.NavDestination
 import com.baijum.purandara.navigation.NavGroup
 import com.baijum.purandara.ui.RagaPicker
 import com.baijum.purandara.ui.SaPicker
+import com.baijum.purandara.ui.StrictnessPicker
 import com.baijum.purandara.ui.navigation.NavigationButton
 
 /**
@@ -347,6 +348,7 @@ private fun SaCard(state: LibraryState, actions: LibraryActions) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            StrictnessPicker(state.strictness, actions.onStrictnessChange)
         }
     }
 }
