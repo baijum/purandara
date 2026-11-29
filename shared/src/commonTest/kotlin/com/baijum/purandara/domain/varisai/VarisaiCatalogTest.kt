@@ -25,7 +25,7 @@ class VarisaiCatalogTest {
             VarisaiSet.MADHYA_STHAYI to 6,
             VarisaiSet.TARA_STHAYI to 5,
             VarisaiSet.MANDRA_STHAYI to 5,
-            VarisaiSet.JANTA to 7,
+            VarisaiSet.JANTA to 12,
             VarisaiSet.VAKRA_JANTA to 2,
             VarisaiSet.DHATTU to 6,
             VarisaiSet.ALANKARAM to 7,
@@ -34,7 +34,7 @@ class VarisaiCatalogTest {
             VarisaiSet.VARNAM to 4,
         )
         assertEquals(expected, VarisaiSet.entries.associateWith { VarisaiCatalog.inSet(it).size })
-        assertEquals(86, VarisaiCatalog.all.size)
+        assertEquals(91, VarisaiCatalog.all.size)
     }
 
     @Test

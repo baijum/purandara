@@ -1,14 +1,23 @@
 package com.baijum.purandara.domain.varisai.catalog
 
 /**
- * Janta Varisai 1–7, in Mayamalavagowla. Traditional exercises.
+ * Janta Varisai 1–12, in Mayamalavagowla. Traditional exercises.
  *
- * Copied verbatim from the `varisai` blocks of the author's Mayamalavagowla
- * practice workbook so it can be compared line by line. Notation grammar:
- * docs/plan.md, section 3.2.
+ * 1–7 are copied verbatim from the `varisai` blocks of the author's
+ * Mayamalavagowla practice workbook so they can be compared line by line.
  *
- * Janta 8 is omitted: its avartas have 9 aksharas and its comma timing
- * is unconfirmed (see docs/plan.md, section 3.4).
+ * 8–12 are from published web sources, added at the owner's request on
+ * 2026-11-30. Sources (all agree cell for cell where they overlap):
+ *
+ * | No. | Sources |
+ * |---|---|
+ * | 8 | karnatik.com lesson 2 no. 6; carnatic-circle.com no. 5; madhuraswarangal.com no. 6; VijayaDhwani no. 6 |
+ * | 9 | karnatik.com lesson 2 no. 9; madhuraswarangal.com no. 9A |
+ * | 10 | karnatik.com lesson 2 no. 10; madhuraswarangal.com no. 10 |
+ * | 11 | karnatik.com lesson 2 no. 11; madhuraswarangal.com no. 11 |
+ * | 12 | karnatik.com lesson 2 no. 12; carnatic-circle.com no. 8; madhuraswarangal.com no. 9; VijayaDhwani no. 9 |
+ *
+ * Notation grammar: docs/plan.md, section 3.2.
  */
 internal val JANTA_VARISAI_NOTATION: String = """
 1
@@ -81,4 +90,64 @@ N , N D | , D | P P || N N D D | P P M M
 D , D P | , P | M M || D D P P | M M G G
 P , P M | , M | G G || P P M M | G G R R
 M , M G | , G | R R || M M G G | R R S S
+
+8
+S S , R | R , | G G || S S R R | G G M M
+R R , G | G , | M M || R R G G | M M P P
+G G , M | M , | P P || G G M M | P P D D
+M M , P | P , | D D || M M P P | D D N N
+P P , D | D , | N N || P P D D | N N S′ S′
+S′ S′ , N | N , | D D || S′ S′ N N | D D P P
+N N , D | D , | P P || N N D D | P P M M
+D D , P | P , | M M || D D P P | M M G G
+P P , M | M , | G G || P P M M | G G R R
+M M , G | G , | R R || M M G G | R R S S
+
+9
+S , R G | , S | R G || S S R R | G G M M
+R , G M | , R | G M || R R G G | M M P P
+G , M P | , G | M P || G G M M | P P D D
+M , P D | , M | P D || M M P P | D D N N
+P , D N | , P | D N || P P D D | N N S′ S′
+S′ , N D | , S′ | N D || S′ S′ N N | D D P P
+N , D P | , N | D P || N N D D | P P M M
+D , P M | , D | P M || D D P P | M M G G
+P , M G | , P | M G || P P M M | G G R R
+M , G R | , M | G R || M M G G | R R S S
+
+10
+S R , G | , S | R G || S S R R | G G M M
+R G , M | , R | G M || R R G G | M M P P
+G M , P | , G | M P || G G M M | P P D D
+M P , D | , M | P D || M M P P | D D N N
+P D , N | , P | D N || P P D D | N N S′ S′
+S′ N , D | , S′ | N D || S′ S′ N N | D D P P
+N D , P | , N | D P || N N D D | P P M M
+D P , M | , D | P M || D D P P | M M G G
+P M , G | , P | M G || P P M M | G G R R
+M G , R | , M | G R || M M G G | R R S S
+
+11
+S , R , | G S | R G || S S R R | G G M M
+R , G , | M R | G M || R R G G | M M P P
+G , M , | P G | M P || G G M M | P P D D
+M , P , | D M | P D || M M P P | D D N N
+P , D , | N P | D N || P P D D | N N S′ S′
+S′ , N , | D S′ | N D || S′ S′ N N | D D P P
+N , D , | P N | D P || N N D D | P P M M
+D , P , | M D | P M || D D P P | M M G G
+P , M , | G P | M G || P P M M | G G R R
+M , G , | R M | G R || M M G G | R R S S
+
+12
+SS MM GG RR | SS RR | GG MM
+RR PP MM GG | RR GG | MM PP
+GG DD PP MM | GG MM | PP DD
+MM NN DD PP | MM PP | DD NN
+PP S′S′ NN DD | PP DD | NN S′S′
+S′S′ PP DD NN | S′S′ NN | DD PP
+NN MM PP DD | NN DD | PP MM
+DD GG MM PP | DD PP | MM GG
+PP RR GG MM | PP MM | GG RR
+MM SS RR GG | MM GG | RR SS
 """.trimIndent()
