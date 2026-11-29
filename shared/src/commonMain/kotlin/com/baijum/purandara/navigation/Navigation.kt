@@ -78,6 +78,7 @@ enum class NavGroup(val title: String) {
         /** The group a set is listed under. */
         fun groupOf(set: VarisaiSet): NavGroup = when (set) {
             VarisaiSet.PLAIN_SCALE, VarisaiSet.SARALI, VarisaiSet.MADHYA_STHAYI,
+            VarisaiSet.TARA_STHAYI, VarisaiSet.MANDRA_STHAYI,
             VarisaiSet.JANTA, VarisaiSet.VAKRA_JANTA, VarisaiSet.DHATTU,
             -> VARISAIS
             VarisaiSet.ALANKARAM, VarisaiSet.GITAM, VarisaiSet.SWARAJATI, VarisaiSet.VARNAM -> SONGS

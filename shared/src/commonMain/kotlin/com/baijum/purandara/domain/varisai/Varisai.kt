@@ -188,6 +188,8 @@ enum class VarisaiSet(val title: String, val description: String, val shortTitle
     PLAIN_SCALE("Plain scale", "The seven swaras up and down: settle each one against the tanpura."),
     SARALI("Sarali Varisai", "A short figure set against the plain ascent and descent: steady pitch, even timing."),
     MADHYA_STHAYI("Madhya Sthayi Varisai", "Longer figures across the octave: later, teacher-guided studies.", "Madhya Sthayi"),
+    TARA_STHAYI("Tara Sthayi Varisai", "Phrases reaching into the upper octave, one note further each time.", "Tara Sthayi"),
+    MANDRA_STHAYI("Mandra Sthayi Varisai", "Phrases reaching into the lower octave, one note further each time.", "Mandra Sthayi"),
     JANTA("Janta Varisai", "Each swara sung as a pair: clean, even repeated notes."),
     VAKRA_JANTA("Vakra Janta Varisai", "Paired notes in zigzags: find the next note without sliding.", "Vakra Janta"),
     DHATTU("Dhattu Varisai", "Leaps over a note and back: reach a distant pitch without sliding."),
@@ -204,7 +206,7 @@ enum class VarisaiSet(val title: String, val description: String, val shortTitle
      */
     val followsChosenRaga: Boolean
         get() = when (this) {
-            PLAIN_SCALE, SARALI, MADHYA_STHAYI, JANTA, VAKRA_JANTA, DHATTU, ALANKARAM -> true
+            PLAIN_SCALE, SARALI, MADHYA_STHAYI, TARA_STHAYI, MANDRA_STHAYI, JANTA, VAKRA_JANTA, DHATTU, ALANKARAM -> true
             GITAM, SWARAJATI, VARNAM -> false
         }
 
@@ -216,7 +218,7 @@ enum class VarisaiSet(val title: String, val description: String, val shortTitle
      */
     val practisesAsRun: Boolean
         get() = when (this) {
-            SARALI, MADHYA_STHAYI, JANTA, VAKRA_JANTA, DHATTU -> true
+            SARALI, MADHYA_STHAYI, TARA_STHAYI, MANDRA_STHAYI, JANTA, VAKRA_JANTA, DHATTU -> true
             PLAIN_SCALE, ALANKARAM, GITAM, SWARAJATI, VARNAM -> false
         }
 }

@@ -68,7 +68,9 @@ class OtherRagasTest {
             VarisaiCatalog.inRaga(raga).filter { it.set.followsChosenRaga }.forEach { varisai ->
                 assertSame(raga, varisai.raga)
                 assertTrue(!varisai.playableSaMidis.isEmpty(), "${varisai.id} fits some Sa")
-                assertTrue(Shruti.SA_RANGE.first in varisai.playableSaMidis, "${varisai.id} fits the lowest Sa")
+                if (varisai.set !in setOf(VarisaiSet.TARA_STHAYI, VarisaiSet.MANDRA_STHAYI)) {
+                    assertTrue(Shruti.SA_RANGE.first in varisai.playableSaMidis, "${varisai.id} fits the lowest Sa")
+                }
             }
         }
     }

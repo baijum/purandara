@@ -175,7 +175,7 @@ class PracticeRunTest {
     fun everyNumberedVarisaiSetCanRunAndSharesOneTala() {
         val sets = VarisaiSet.entries.filter { it.practisesAsRun }
         assertEquals(
-            listOf(VarisaiSet.SARALI, VarisaiSet.MADHYA_STHAYI, VarisaiSet.JANTA, VarisaiSet.VAKRA_JANTA, VarisaiSet.DHATTU),
+            listOf(VarisaiSet.SARALI, VarisaiSet.MADHYA_STHAYI, VarisaiSet.TARA_STHAYI, VarisaiSet.MANDRA_STHAYI, VarisaiSet.JANTA, VarisaiSet.VAKRA_JANTA, VarisaiSet.DHATTU),
             sets,
         )
         sets.forEach { set ->

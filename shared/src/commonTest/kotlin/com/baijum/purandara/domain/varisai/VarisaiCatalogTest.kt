@@ -23,6 +23,8 @@ class VarisaiCatalogTest {
             VarisaiSet.PLAIN_SCALE to 1,
             VarisaiSet.SARALI to 32,
             VarisaiSet.MADHYA_STHAYI to 6,
+            VarisaiSet.TARA_STHAYI to 5,
+            VarisaiSet.MANDRA_STHAYI to 5,
             VarisaiSet.JANTA to 7,
             VarisaiSet.VAKRA_JANTA to 2,
             VarisaiSet.DHATTU to 6,
@@ -32,7 +34,7 @@ class VarisaiCatalogTest {
             VarisaiSet.VARNAM to 4,
         )
         assertEquals(expected, VarisaiSet.entries.associateWith { VarisaiCatalog.inSet(it).size })
-        assertEquals(76, VarisaiCatalog.all.size)
+        assertEquals(86, VarisaiCatalog.all.size)
     }
 
     @Test
@@ -89,7 +91,8 @@ class VarisaiCatalogTest {
 
     @Test
     fun rangeIsSaToUpperSa() {
-        VarisaiCatalog.all.filter { it.set !in setOf(VarisaiSet.GITAM, VarisaiSet.SWARAJATI) }.forEach { v ->
+        val extendedOctaveSets = setOf(VarisaiSet.GITAM, VarisaiSet.SWARAJATI, VarisaiSet.TARA_STHAYI, VarisaiSet.MANDRA_STHAYI)
+        VarisaiCatalog.all.filter { it.set !in extendedOctaveSets }.forEach { v ->
             swaras(v).forEach { s ->
                 assertTrue(s.octave == Octave.MADHYA || s == WrittenSwara(SwaraLetter.S, Octave.TARA), "${v.id}: $s")
             }

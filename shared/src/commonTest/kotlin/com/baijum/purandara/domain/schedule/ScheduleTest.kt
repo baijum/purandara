@@ -460,7 +460,8 @@ class ScheduleTest {
 
     @Test
     fun playableSaRangeIsWholeForTheExercisesAndCappedWhereAPieceClimbs() {
-        VarisaiCatalog.all.filter { it.set !in setOf(VarisaiSet.GITAM, VarisaiSet.SWARAJATI) }
+        val cappedSets = setOf(VarisaiSet.GITAM, VarisaiSet.SWARAJATI, VarisaiSet.TARA_STHAYI, VarisaiSet.MANDRA_STHAYI)
+        VarisaiCatalog.all.filter { it.set !in cappedSets }
             .forEach { assertEquals(Shruti.SA_RANGE, it.playableSaMidis, it.id) }
         VarisaiCatalog.all.forEach { v ->
             assertTrue(Shruti.DEFAULT_SA_MIDI in v.playableSaMidis, "${v.id}: the default Sa must be playable")

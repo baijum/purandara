@@ -7,8 +7,10 @@ import com.baijum.purandara.domain.varisai.catalog.DHATTU_VARISAI_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.GITAM_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.JANTA_VARISAI_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.MADHYA_STHAYI_NOTATION
+import com.baijum.purandara.domain.varisai.catalog.MANDRA_STHAYI_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.SARALI_VARISAI_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.SWARAJATI_NOTATION
+import com.baijum.purandara.domain.varisai.catalog.TARA_STHAYI_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.VAKRA_JANTA_VARISAI_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.VARNAM_NOTATION
 
@@ -43,6 +45,8 @@ S′ N D P M G R S
             VarisaiSet.PLAIN_SCALE to PLAIN_SCALE_NOTATION,
             VarisaiSet.SARALI to SARALI_VARISAI_NOTATION,
             VarisaiSet.MADHYA_STHAYI to MADHYA_STHAYI_NOTATION,
+            VarisaiSet.TARA_STHAYI to TARA_STHAYI_NOTATION,
+            VarisaiSet.MANDRA_STHAYI to MANDRA_STHAYI_NOTATION,
             VarisaiSet.JANTA to JANTA_VARISAI_NOTATION,
             VarisaiSet.VAKRA_JANTA to VAKRA_JANTA_VARISAI_NOTATION,
             VarisaiSet.DHATTU to DHATTU_VARISAI_NOTATION,
