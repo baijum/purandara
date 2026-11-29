@@ -81,7 +81,7 @@ enum class NavGroup(val title: String) {
             VarisaiSet.TARA_STHAYI, VarisaiSet.MANDRA_STHAYI,
             VarisaiSet.JANTA, VarisaiSet.VAKRA_JANTA, VarisaiSet.DHATTU,
             -> VARISAIS
-            VarisaiSet.ALANKARAM, VarisaiSet.GITAM, VarisaiSet.SWARAJATI, VarisaiSet.VARNAM -> SONGS
+            VarisaiSet.ALANKARAM, VarisaiSet.GITAM, VarisaiSet.SWARAJATI, VarisaiSet.JATISWARAM, VarisaiSet.VARNAM -> SONGS
         }
     }
 }

@@ -7,6 +7,7 @@ import com.baijum.purandara.domain.varisai.catalog.DHATTU_VARISAI_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.GITAM_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.JANTA_VARISAI_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.MADHYA_STHAYI_NOTATION
+import com.baijum.purandara.domain.varisai.catalog.JATISWARAM_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.MANDRA_STHAYI_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.SARALI_VARISAI_NOTATION
 import com.baijum.purandara.domain.varisai.catalog.SWARAJATI_NOTATION
@@ -53,6 +54,7 @@ S′ N D P M G R S
             VarisaiSet.ALANKARAM to ALANKARAM_NOTATION,
             VarisaiSet.GITAM to GITAM_NOTATION,
             VarisaiSet.SWARAJATI to SWARAJATI_NOTATION,
+            VarisaiSet.JATISWARAM to JATISWARAM_NOTATION,
             VarisaiSet.VARNAM to VARNAM_NOTATION,
         ).flatMap { (set, text) -> parser.parse(text, set) }
     }
