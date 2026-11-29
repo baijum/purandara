@@ -454,7 +454,7 @@ final class PracticeViewModelTests: XCTestCase {
         vm.settings.tempo = 90
         XCTAssertEqual(store.load().tempo, 90)
         XCTAssertFalse(vm.canPlay)
-        XCTAssertEqual(vm.catalog.count, 59)
+        XCTAssertEqual(vm.catalog.count, VarisaiCatalog.shared.all.count)
     }
 
     private func model(_ player: VarisaiAudioPlayer, bank: SampleBank) -> PracticeViewModel {
