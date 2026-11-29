@@ -528,7 +528,7 @@ final class RecordingsViewModel: ObservableObject {
         guard let recording = library.get(id: id) else { return nil }
         let title = recording.title(dateLabel: RecordingText.dateLabel(recording.createdMillis))
         let safeName = String(title.prefix(40)).replacingOccurrences(of: "/", with: "-")
-        let wavURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(safeName).wav")
+        let wavURL = FileManager.default.temporaryDirectory.appendingPathComponent("\(safeName)-\(id).wav")
         try? FileManager.default.removeItem(at: wavURL)
         let m4aURL = store.audioURL(id)
         return await Task.detached(priority: .userInitiated) {

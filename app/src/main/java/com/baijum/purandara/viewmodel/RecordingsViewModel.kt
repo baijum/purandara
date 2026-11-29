@@ -450,7 +450,7 @@ class RecordingsViewModel(application: Application) : AndroidViewModel(applicati
                 try {
                     val m4a = store.audioFile(id)
                     val name = recording.title("").take(MAX_WAV_NAME).replace("/", "-")
-                    val wavFile = java.io.File(getApplication<Application>().cacheDir, "$name.wav")
+                    val wavFile = java.io.File(getApplication<Application>().cacheDir, "$name-$id.wav")
                     WavExporter.export(m4a, wavFile)
                     wavFile
                 } catch (e: IOException) {

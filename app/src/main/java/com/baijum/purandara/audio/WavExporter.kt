@@ -50,6 +50,7 @@ object WavExporter {
 
         fun decode(wav: File) {
             RandomAccessFile(wav, "rw").use { out ->
+                out.setLength(0)
                 out.write(ByteArray(HEADER_SIZE))
                 var totalSamples = 0L
                 while (!outputDone) {
