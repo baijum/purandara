@@ -1,7 +1,7 @@
 package com.baijum.purandara.domain.varisai.catalog
 
 /**
- * Janta Varisai 1–12, in Mayamalavagowla. Traditional exercises.
+ * Janta Varisai 1–11, in Mayamalavagowla. Traditional exercises.
  *
  * 1–7 are copied verbatim from the `varisai` blocks of the author's
  * Mayamalavagowla practice workbook so they can be compared line by line.
@@ -15,7 +15,8 @@ package com.baijum.purandara.domain.varisai.catalog
  * | 9 | karnatik.com lesson 2 no. 9; madhuraswarangal.com no. 9A |
  * | 10 | karnatik.com lesson 2 no. 10; madhuraswarangal.com no. 10 |
  * | 11 | karnatik.com lesson 2 no. 11; madhuraswarangal.com no. 11 |
- * | 12 | karnatik.com lesson 2 no. 12; carnatic-circle.com no. 8; madhuraswarangal.com no. 9; VijayaDhwani no. 9 |
+ * 12 (karnatik.com lesson 2 no. 12 / carnatic-circle.com no. 8 / madhuraswarangal.com
+ * no. 9 / VijayaDhwani no. 9) was removed: it duplicated Vakra Janta 1 cell for cell.
  *
  * Notation grammar: docs/plan.md, section 3.2.
  */
@@ -138,16 +139,4 @@ N , D , | P N | D P || N N D D | P P M M
 D , P , | M D | P M || D D P P | M M G G
 P , M , | G P | M G || P P M M | G G R R
 M , G , | R M | G R || M M G G | R R S S
-
-12
-SS MM GG RR | SS RR | GG MM
-RR PP MM GG | RR GG | MM PP
-GG DD PP MM | GG MM | PP DD
-MM NN DD PP | MM PP | DD NN
-PP S′S′ NN DD | PP DD | NN S′S′
-S′S′ PP DD NN | S′S′ NN | DD PP
-NN MM PP DD | NN DD | PP MM
-DD GG MM PP | DD PP | MM GG
-PP RR GG MM | PP MM | GG RR
-MM SS RR GG | MM GG | RR SS
 """.trimIndent()
