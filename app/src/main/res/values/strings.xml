@@ -55,6 +55,8 @@
     <string name="hold_waiting">Sing %1$s and hold it</string>
     <string name="hold_best">Best: %1$.1f s</string>
     <string name="hold_reached">Goal reached: %1$s held for %2$d seconds</string>
+    <string name="shruti_ready">Hold Sa against the tanpura drone and practise staying in tune. The microphone shows your pitch.</string>
+    <string name="start">Start</string>
     <string name="mic_needed_shruti">Allow the microphone to see your pitch. The tanpura plays either way.</string>
     <string name="allow_mic">Allow microphone</string>
     <string name="find_sa_intro">Sing two comfortable notes, not strained. Hold each for a couple of seconds.</string>

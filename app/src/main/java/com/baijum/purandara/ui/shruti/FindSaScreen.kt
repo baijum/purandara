@@ -13,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -35,11 +36,13 @@ import com.baijum.purandara.shruti.SaSuggestion
 import com.baijum.purandara.ui.saLabel
 import com.baijum.purandara.shruti.FindSaProgress
 import com.baijum.purandara.shruti.FindSaStep
+import com.baijum.purandara.viewmodel.FindSaUiState
 
 /** Find my Sa: catch the lowest and highest comfortable notes, then suggest a Sa (docs/plan-shruti.md). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun FindSaScreen(state: FindSaProgress, micPermitted: Boolean, actions: FindSaActions, outputChanged: Boolean = false) {
+fun FindSaScreen(uiState: FindSaUiState, micPermitted: Boolean, actions: FindSaActions, outputChanged: Boolean = false) {
+    val state = uiState.progress
     Scaffold(
         topBar = {
             TopAppBar(
@@ -55,6 +58,12 @@ fun FindSaScreen(state: FindSaProgress, micPermitted: Boolean, actions: FindSaAc
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.find_sa_intro), style = MaterialTheme.typography.bodyLarge)
+            if (!uiState.started) {
+                Button(onClick = actions.onStart, modifier = Modifier.padding(vertical = 4.dp)) {
+                    Text(stringResource(R.string.start))
+                }
+                return@Column
+            }
             if (outputChanged && state.suggestion == null) {
                 OutputChangedNotice(actions.onRetry)
                 return@Column
@@ -78,6 +87,7 @@ fun FindSaScreen(state: FindSaProgress, micPermitted: Boolean, actions: FindSaAc
                 if (state.notHigher) {
                     Text(stringResource(R.string.find_sa_not_higher), color = MaterialTheme.colorScheme.error)
                 }
+                OutlinedButton(onClick = actions.onStop) { Text(stringResource(R.string.stop)) }
             } else {
                 FindSaResult(state, suggestion, actions)
             }

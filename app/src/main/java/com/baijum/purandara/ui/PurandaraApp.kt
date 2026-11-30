@@ -200,7 +200,7 @@ private fun AnnounceOutputChange(state: PracticeUiState) {
 private fun ShrutiRoute(viewModel: PracticeViewModel, state: PracticeUiState, allowMic: () -> Unit) {
     ShrutiScreen(
         state,
-        ShrutiActions(onBack = viewModel::closeShruti, onHoldChange = viewModel::setHold, onAllowMic = allowMic, onStartAgain = viewModel::openShruti),
+        ShrutiActions(onBack = viewModel::closeShruti, onStart = viewModel::startShrutiPractice, onStop = viewModel::stopShrutiPractice, onHoldChange = viewModel::setHold, onAllowMic = allowMic, onStartAgain = viewModel::startShrutiPractice),
         micAllowed = state.singAlong.micPermitted || viewModel.debugSyntheticSingerCents != null,
     )
 }
@@ -208,12 +208,14 @@ private fun ShrutiRoute(viewModel: PracticeViewModel, state: PracticeUiState, al
 @Composable
 private fun FindSaRoute(viewModel: PracticeViewModel, state: PracticeUiState, allowMic: () -> Unit) {
     FindSaScreen(
-        state.findSa.progress,
+        state.findSa,
         micPermitted = state.singAlong.micPermitted || viewModel.debugSyntheticSingerCents != null,
         actions = FindSaActions(
             onBack = viewModel::closeFindSa,
+            onStart = viewModel::startFindSaPractice,
+            onStop = viewModel::stopFindSaPractice,
             onUse = viewModel::useSuggestedSa,
-            onRetry = viewModel::openFindSa,
+            onRetry = viewModel::startFindSaPractice,
             onAllowMic = allowMic,
         ),
         outputChanged = state.outputChanged,

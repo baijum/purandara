@@ -258,8 +258,8 @@ class PracticeViewModel(application: Application) : AndroidViewModel(application
         resumeAfterBackground = null
         if (_state.value.outputChanged) return
         when (resume) {
-            BackgroundAudio.SHRUTI -> startShruti()
-            BackgroundAudio.FIND_SA -> openFindSa()
+            BackgroundAudio.SHRUTI -> if (_state.value.shruti.started) startShruti()
+            BackgroundAudio.FIND_SA -> if (_state.value.findSa.started) startFindSaListening()
             BackgroundAudio.PLAYBACK -> play(automaticRestart = true)
             BackgroundAudio.TANPURA -> playTanpura(automaticRestart = true)
             null -> {}
@@ -337,14 +337,14 @@ class PracticeViewModel(application: Application) : AndroidViewModel(application
         if (!_state.value.canAutoStartAudio(backgrounded)) return
         if (wasPlaying) play(automaticRestart = true)
         if (wasTanpura) playTanpura(automaticRestart = true)
-        if (_state.value.shruti.open) startShruti()
+        if (_state.value.shruti.open && _state.value.shruti.started) startShruti()
     }
 
     fun setMicPermission(granted: Boolean, restartPractice: Boolean = false) {
         _state.update { it.copy(singAlong = it.singAlong.copy(micPermitted = granted)) }
         if (granted && restartPractice && _state.value.canAutoStartAudio(backgrounded)) {
-            if (_state.value.shruti.open) startShruti()
-            if (_state.value.findSa.open && _state.value.findSa.progress.suggestion == null) openFindSa()
+            if (_state.value.shruti.open && _state.value.shruti.started) startShruti()
+            if (_state.value.findSa.open && _state.value.findSa.started && _state.value.findSa.progress.suggestion == null) startFindSaListening()
         }
     }
 
@@ -396,12 +396,21 @@ class PracticeViewModel(application: Application) : AndroidViewModel(application
     fun openShruti() {
         if (backgrounded) return
         _state.update { it.copy(outputChanged = false, shruti = ShrutiUiState(open = true, target = it.shruti.target, goal = it.shruti.goal)) }
+    }
+
+    fun startShrutiPractice() {
+        _state.update { it.copy(outputChanged = false, shruti = it.shruti.copy(started = true)) }
         startShruti(automaticRestart = false)
     }
 
-    fun closeShruti() {
+    fun stopShrutiPractice() {
         stop()
-        _state.update { it.copy(shruti = it.shruti.copy(open = false, reading = null, trace = emptyList(), hold = null)) }
+        _state.update { it.copy(shruti = it.shruti.copy(started = false, reading = null, trace = emptyList(), hold = null)) }
+    }
+
+    fun closeShruti() {
+        stopShrutiPractice()
+        _state.update { it.copy(shruti = it.shruti.copy(open = false)) }
     }
 
     fun setHold(target: HoldTarget, goal: HoldGoal) {
@@ -466,12 +475,24 @@ class PracticeViewModel(application: Application) : AndroidViewModel(application
 
     fun openFindSa() {
         if (backgrounded) return
-        _state.update { it.copy(outputChanged = false) }
+        _state.update { it.copy(outputChanged = false, findSa = FindSaUiState(open = true)) }
+    }
+
+    fun startFindSaPractice() {
+        _state.update { it.copy(outputChanged = false, findSa = FindSaUiState(open = true, started = true)) }
+        startFindSaListening()
+    }
+
+    fun stopFindSaPractice() {
+        stop()
+        _state.update { it.copy(findSa = it.findSa.copy(started = false)) }
+    }
+
+    private fun startFindSaListening() {
         stop()
         val generation = findSaGeneration
         val guide = FindSaGuide()
         val start = System.nanoTime()
-        _state.update { it.copy(findSa = FindSaUiState(open = true)) }
         if (!_state.value.singAlong.micPermitted && debugSyntheticSingerCents == null) return
         loadSupervisor()
         listener = PitchListener(
@@ -491,7 +512,7 @@ class PracticeViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun closeFindSa() {
-        stop()
+        stopFindSaPractice()
         _state.update { it.copy(findSa = FindSaUiState()) }
     }
 

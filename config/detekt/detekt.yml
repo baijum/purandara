@@ -16,7 +16,8 @@ complexity:
     active: true
     thresholdInFiles: 36
     # RecordingsViewModel gained setPracticeRange, exportWav; RecordingsScreens gained multi-select + export.
-    thresholdInClasses: 36
+    # PracticeViewModel gained start/stop for Shruti practice and Find my Sa ready state.
+    thresholdInClasses: 38
     thresholdInInterfaces: 15
     thresholdInObjects: 30
   LongParameterList:

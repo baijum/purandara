@@ -86,6 +86,7 @@ import com.baijum.purandara.ui.shruti.ShrutiActions
 import com.baijum.purandara.ui.shruti.ShrutiScreen
 import com.baijum.purandara.shruti.FindSaProgress
 import com.baijum.purandara.shruti.FindSaStep
+import com.baijum.purandara.viewmodel.FindSaUiState
 import com.baijum.purandara.viewmodel.ShrutiUiState
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -795,7 +796,7 @@ class AccessibilityTest {
         val sa = settings.saHz
         val reading = SwaraMapper(sa, VarisaiCatalog.raga, settings.tuning).read(sa)
         val hold = HoldState(HoldTarget.SA, HoldGoal.TEN, currentSeconds = 10.4, bestSeconds = 10.4, onTarget = true, reached = true)
-        showShruti(ShrutiUiState(open = true, reading = reading, hold = hold))
+        showShruti(ShrutiUiState(open = true, started = true, reading = reading, hold = hold))
         compose.onNodeWithContentDescription("Your pitch").assertExists()
         assertTouchTarget(compose.onNodeWithContentDescription("Back").assertHasClickAction())
         val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
@@ -808,7 +809,7 @@ class AccessibilityTest {
 
     @Test
     fun shrutiPracticeWithoutTheMicOffersToAllowIt() {
-        showShruti(ShrutiUiState(open = true), micPermitted = false)
+        showShruti(ShrutiUiState(open = true, started = true), micPermitted = false)
         assertTouchTarget(compose.onNodeWithText("Allow microphone").assertHasClickAction())
     }
 
@@ -817,11 +818,14 @@ class AccessibilityTest {
         compose.setContent {
             PurandaraTheme {
                 FindSaScreen(
-                    FindSaProgress(
-                        step = FindSaStep.DONE,
-                        lowestHz = Pitch.midiToHz(41),
-                        highestHz = Pitch.midiToHz(67),
-                        suggestion = SaSuggestion(50, narrowRange = false),
+                    FindSaUiState(
+                        open = true, started = true,
+                        progress = FindSaProgress(
+                            step = FindSaStep.DONE,
+                            lowestHz = Pitch.midiToHz(41),
+                            highestHz = Pitch.midiToHz(67),
+                            suggestion = SaSuggestion(50, narrowRange = false),
+                        ),
                     ),
                     micPermitted = true,
                     actions = FindSaActions(onBack = {}, onUse = {}, onRetry = {}, onAllowMic = {}),
@@ -845,7 +849,7 @@ class AccessibilityTest {
                     PracticeUiState(
                         settings = settings, outputChanged = stopped.value,
                         singAlong = SingAlongState(micPermitted = true),
-                        shruti = ShrutiUiState(open = true, target = HoldTarget.PA, goal = HoldGoal.THIRTY),
+                        shruti = ShrutiUiState(open = true, started = true, target = HoldTarget.PA, goal = HoldGoal.THIRTY),
                     ),
                     ShrutiActions({}, { _, _ -> }, {}, onStartAgain = { starts++; stopped.value = false }),
                 )
@@ -870,7 +874,7 @@ class AccessibilityTest {
         compose.setContent {
             PurandaraTheme {
                 FindSaScreen(
-                    FindSaProgress(), micPermitted = true,
+                    FindSaUiState(open = true, started = true), micPermitted = true,
                     actions = FindSaActions({}, {}, { starts++; stopped.value = false }, {}),
                     outputChanged = stopped.value,
                 )
@@ -892,7 +896,7 @@ class AccessibilityTest {
         compose.setContent {
             PurandaraTheme {
                 FindSaScreen(
-                    FindSaProgress(step = FindSaStep.DONE, suggestion = SaSuggestion(50, narrowRange = false)),
+                    FindSaUiState(open = true, started = true, progress = FindSaProgress(step = FindSaStep.DONE, suggestion = SaSuggestion(50, narrowRange = false))),
                     micPermitted = false, actions = FindSaActions({}, {}, {}, {}), outputChanged = true,
                 )
             }

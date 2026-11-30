@@ -44,7 +44,12 @@ struct ShrutiView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Sa: \(PracticeSettingsView.saLabel(viewModel.settings.saMidi, cents: viewModel.settings.saCents))")
                         .foregroundStyle(Color.subdued)
-                    if viewModel.outputChanged {
+                    if !shruti.started {
+                        Text("Hold Sa against the tanpura and practise staying in tune. The microphone shows your pitch.")
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button { viewModel.startShrutiPractice() } label: { WrappingText("Start") }
+                            .buttonStyle(.borderedProminent)
+                    } else if viewModel.outputChanged {
                         OutputChangedNotice()
                     } else if !micAllowed {
                         Text("The microphone lets the app see your pitch. The tanpura plays either way.")
@@ -63,8 +68,11 @@ struct ShrutiView: View {
                 }
                 .padding(.vertical, 4)
             }
-            if micAllowed && !viewModel.outputChanged {
+            if shruti.started && micAllowed && !viewModel.outputChanged {
                 holdStatus
+                Section {
+                    Button(role: .destructive) { viewModel.stopShrutiPractice() } label: { WrappingText("Stop") }
+                }
             }
         }
         .navigationTitle("Shruti practice")
@@ -256,16 +264,21 @@ struct FindSaView: View {
             Section {
                 Text("Sing two comfortable notes, not strained. Hold each for a couple of seconds.")
                     .fixedSize(horizontal: false, vertical: true)
-                if !micAllowed {
+                if !viewModel.findSaStarted {
+                    Button { viewModel.startFindSaPractice() } label: { WrappingText("Start") }
+                        .buttonStyle(.borderedProminent)
+                } else if !micAllowed {
                     Button { viewModel.allowMic() } label: { WrappingText("Continue") }
                 }
             }
-            if let progress = viewModel.findSa, progress.step == .done, let suggestion = progress.suggestion {
-                result(progress, suggestion)
-            } else if viewModel.outputChanged {
-                Section { OutputChangedNotice() }
-            } else if micAllowed {
-                listening(viewModel.findSa)
+            if viewModel.findSaStarted {
+                if let progress = viewModel.findSa, progress.step == .done, let suggestion = progress.suggestion {
+                    result(progress, suggestion)
+                } else if viewModel.outputChanged {
+                    Section { OutputChangedNotice() }
+                } else if micAllowed {
+                    listening(viewModel.findSa)
+                }
             }
         }
         .navigationTitle("Find my Sa")
@@ -289,6 +302,7 @@ struct FindSaView: View {
             if progress?.notHigher == true {
                 Text("Go clearly higher than your lowest note").foregroundStyle(.red)
             }
+            Button(role: .destructive) { viewModel.stopFindSaPractice() } label: { WrappingText("Stop") }
         }
     }
 

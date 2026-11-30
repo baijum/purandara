@@ -13,6 +13,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -88,7 +89,12 @@ fun ShrutiScreen(state: PracticeUiState, actions: ShrutiActions, micAllowed: Boo
         Column(
             Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         ) {
-            if (state.outputChanged) {
+            if (!shruti.started) {
+                Text(stringResource(R.string.shruti_ready), style = MaterialTheme.typography.bodyLarge)
+                Button(onClick = actions.onStart, modifier = Modifier.padding(vertical = 8.dp)) {
+                    Text(stringResource(R.string.start))
+                }
+            } else if (state.outputChanged) {
                 OutputChangedNotice(actions.onStartAgain)
                 HoldPanel(state, actions.onHoldChange)
             } else if (!micAllowed) {
@@ -97,25 +103,35 @@ fun ShrutiScreen(state: PracticeUiState, actions: ShrutiActions, micAllowed: Boo
                     Text(stringResource(R.string.allow_mic))
                 }
             } else {
-                val reading = if (shruti.listeningToRoom) stringResource(R.string.room_check) else liveText(shruti.reading)
-                val label = stringResource(R.string.pitch_lane)
-                Column(Modifier.clearAndSetSemantics {
-                    contentDescription = label
-                    stateDescription = reading
-                }) {
-                    if (!large) FreePitchTrace(shruti.trace, settings.saHz, settings.raga, Modifier.fillMaxWidth().height(TRACE_HEIGHT))
-                    Text(reading, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
-                }
-                if (state.singAlong.onSpeaker) {
-                    Text(
-                        stringResource(R.string.headphones_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                ActiveShruti(state, large)
                 HoldPanel(state, actions.onHoldChange)
+                OutlinedButton(onClick = actions.onStop, modifier = Modifier.padding(top = 16.dp)) {
+                    Text(stringResource(R.string.stop))
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun ActiveShruti(state: PracticeUiState, large: Boolean) {
+    val shruti = state.shruti
+    val settings = state.settings
+    val reading = if (shruti.listeningToRoom) stringResource(R.string.room_check) else liveText(shruti.reading)
+    val label = stringResource(R.string.pitch_lane)
+    Column(Modifier.clearAndSetSemantics {
+        contentDescription = label
+        stateDescription = reading
+    }) {
+        if (!large) FreePitchTrace(shruti.trace, settings.saHz, settings.raga, Modifier.fillMaxWidth().height(TRACE_HEIGHT))
+        Text(reading, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 8.dp))
+    }
+    if (state.singAlong.onSpeaker) {
+        Text(
+            stringResource(R.string.headphones_hint),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

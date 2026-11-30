@@ -102,6 +102,7 @@ struct Handoff<T>: @unchecked Sendable {
 /// What the Shruti practice screen shows (docs/plan-shruti.md). Mirrors Android's `ShrutiUiState`.
 struct ShrutiUI {
     var open = false
+    var started = false
     /// The opening room check: the student should stay quiet.
     var listeningToRoom = false
     var reading: SwaraReading?
@@ -148,7 +149,7 @@ final class PracticeViewModel: ObservableObject {
                 } else { playExercise(current, newLogicalPlay: false) }
             }
             if tanpuraPlaying { playTanpura() }
-            if shruti.open { startShruti() }
+            if shruti.open, shruti.started { startShruti() }
         }
     }
     @Published private(set) var samplesLoaded = false
@@ -190,6 +191,7 @@ final class PracticeViewModel: ObservableObject {
     @Published private(set) var shruti = ShrutiUI()
     /// Find my Sa: open, and its progress (nil until the first frame).
     @Published private(set) var findSaOpen = false
+    @Published private(set) var findSaStarted = false
     @Published private(set) var findSa: FindSaProgress?
     @Published private(set) var outputChanged = false
 
@@ -257,8 +259,8 @@ final class PracticeViewModel: ObservableObject {
                     self.samplesLoaded = true
                     // Opened before the samples were ready (e.g. a launch argument).
                     if !self.outputChanged {
-                        if self.shruti.open { self.startShruti() }
-                        if self.findSaOpen { self.startFindSa() }
+                        if self.shruti.open, self.shruti.started { self.startShruti() }
+                        if self.findSaOpen, self.findSaStarted { self.startFindSa() }
                     }
                 }
             } catch {
@@ -815,7 +817,19 @@ final class PracticeViewModel: ObservableObject {
         outputChanged = false
         resumeAfterBackground = nil
         shruti = ShrutiUI(open: true, target: shruti.target, goal: shruti.goal)
+    }
+
+    func startShrutiPractice() {
+        shruti.started = true
         startShruti()
+    }
+
+    func stopShrutiPractice() {
+        stopImmediately()
+        shruti.started = false
+        shruti.reading = nil
+        shruti.trace = []
+        shruti.hold = nil
     }
 
     func closeShruti() {
@@ -842,8 +856,8 @@ final class PracticeViewModel: ObservableObject {
                 self.singAlong.micPermitted = granted
                 self.singAlong.micDenied = !granted
                 guard !self.outputChanged else { return }
-                if granted, self.shruti.open { self.startShruti() }
-                if granted, self.findSaOpen { self.startFindSa() }
+                if granted, self.shruti.open, self.shruti.started { self.startShruti() }
+                if granted, self.findSaOpen, self.findSaStarted { self.startFindSa() }
             }
         }
     }
@@ -917,7 +931,22 @@ final class PracticeViewModel: ObservableObject {
 
     func openFindSa() {
         guard !findSaOpen else { return }
-        retryFindSa()
+        player.acknowledgeOutputChange()
+        outputChanged = false
+        resumeAfterBackground = nil
+        findSaOpen = true
+        findSaStarted = false
+        findSa = nil
+    }
+
+    func startFindSaPractice() {
+        findSaStarted = true
+        startFindSa()
+    }
+
+    func stopFindSaPractice() {
+        stopImmediately()
+        findSaStarted = false
     }
 
     func retryFindSa() {
@@ -925,6 +954,7 @@ final class PracticeViewModel: ObservableObject {
         outputChanged = false
         resumeAfterBackground = nil
         findSaOpen = true
+        findSaStarted = true
         findSa = nil
         startFindSa()
     }
@@ -932,6 +962,7 @@ final class PracticeViewModel: ObservableObject {
     func closeFindSa() {
         guard findSaOpen else { return }
         findSaOpen = false
+        findSaStarted = false
         stopImmediately()
     }
 
@@ -1096,8 +1127,8 @@ final class PracticeViewModel: ObservableObject {
     /// wins over a queued recovery and waits for an explicit user start.
     private func restartPlayback() {
         guard !outputChanged else { return }
-        if shruti.open { startShruti(); return }
-        if findSaOpen { startFindSa(); return }
+        if shruti.open, shruti.started { startShruti(); return }
+        if findSaOpen, findSaStarted { startFindSa(); return }
         // iOS rebuilds the engine after leaving record mode (Practise Sa, Find my Sa):
         // without a restart the tanpura would go silent.
         if tanpuraPlaying { playTanpura(); return }
@@ -1141,8 +1172,8 @@ final class PracticeViewModel: ObservableObject {
         player.acknowledgeOutputChange()
         outputChanged = false
         resumeAfterBackground = nil
-        if shruti.open { startShruti() }
-        else if findSaOpen { startFindSa() }
+        if shruti.open, shruti.started { startShruti() }
+        else if findSaOpen, findSaStarted { startFindSa() }
     }
 
     /// Stops at once (leaving the screen, going to the background).
@@ -1172,8 +1203,8 @@ final class PracticeViewModel: ObservableObject {
             practicePaused = true
             return
         }
-        let shrutiWasOpen = shruti.open
-        let findSaWasOpen = findSaOpen
+        let shrutiWasOpen = shruti.open && shruti.started
+        let findSaWasOpen = findSaOpen && findSaStarted
         let tanpuraWasPlaying = tanpuraPlaying
         let exercise = current
         let wasPlaying = playback.playing

@@ -13,6 +13,8 @@ data class FreeTracePoint(val seconds: Double, val centsFromSa: Double, val zone
 /** What the Shruti practice screen shows (docs/plan-shruti.md). */
 data class ShrutiUiState(
     val open: Boolean = false,
+    /** The user tapped Start: tanpura and mic are running. */
+    val started: Boolean = false,
     /** The opening room check: the student should stay quiet. */
     val listeningToRoom: Boolean = false,
     val reading: SwaraReading? = null,
@@ -26,5 +28,7 @@ data class ShrutiUiState(
 /** What the Find my Sa guide shows. */
 data class FindSaUiState(
     val open: Boolean = false,
+    /** The user tapped Start: the mic is listening. */
+    val started: Boolean = false,
     val progress: FindSaProgress = FindSaProgress(),
 )
